@@ -1,0 +1,1865 @@
+/* =========================================================
+   WORKCONNECT - JOBSEEKER STYLESHEET
+   Dedicated styles for the Jobseeker Module (Phase 2)
+   ========================================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+
+:root {
+    /* Different identity from Employer side */
+    --jobseeker-primary: #0D9488; /* Teal color */
+    --jobseeker-hover: #0F766E;
+    --bg-light: #F0FDF4; /* Very faint green tint background */
+    --text-main: #1F2937;
+    --text-muted: #6B7280;
+    --border-color: #D1D5DB;
+    --white: #FFFFFF;
+    --error-bg: #FEE2E2;
+    --error-text: #B91C1C;
+    --success-bg: #DCFCE7;
+    --success-text: #15803D;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+}
+
+/* --- AUTHENTICATION LAYOUT --- */
+.jobseeker-auth-body {
+    background-color: var(--bg-light);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.auth-wrapper {
+    width: 100%;
+    max-width: 500px;
+}
+
+.auth-card {
+    background-color: var(--white);
+    padding: 40px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+    border-top: 5px solid var(--jobseeker-primary);
+}
+
+.auth-header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.auth-header h2 {
+    color: var(--text-main);
+    font-size: 1.8rem;
+    margin-bottom: 8px;
+}
+
+.auth-header p {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+/* --- ALERTS --- */
+.alert {
+    padding: 12px 15px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.alert-error {
+    background-color: var(--error-bg);
+    color: var(--error-text);
+    border: 1px solid #FCA5A5;
+}
+
+.alert-success {
+    background-color: var(--success-bg);
+    color: var(--success-text);
+    border: 1px solid #86EFAC;
+}
+
+/* --- FORMS --- */
+.form-row {
+    display: flex;
+    gap: 15px;
+}
+
+.half-width {
+    flex: 1;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--text-main);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background-color: #F9FAFB;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: var(--jobseeker-primary);
+    background-color: var(--white);
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+}
+
+/* --- BUTTONS --- */
+.btn-jobseeker {
+    width: 100%;
+    padding: 14px;
+    background-color: var(--jobseeker-primary);
+    color: var(--white);
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+    margin-top: 10px;
+    text-decoration: none;
+}
+
+.btn-jobseeker:hover {
+    background-color: var(--jobseeker-hover);
+}
+
+/* --- FOOTER LINKS --- */
+.auth-footer {
+    text-align: center;
+    margin-top: 25px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.auth-footer a {
+    color: var(--jobseeker-primary);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.auth-footer a:hover {
+    text-decoration: underline;
+}
+
+.employer-link {
+    margin-top: 15px;
+    font-size: 0.85rem;
+    border-top: 1px solid var(--border-color);
+    padding-top: 15px;
+}
+/* =========================================================
+   JOBSEEKER DASHBOARD & NAVBAR STYLES
+   ========================================================= */
+
+/* --- NAVBAR --- */
+.navbar {
+    background-color: var(--jobseeker-primary);
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--white);
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 1000;
+}
+
+.navbar-brand {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.hamburger {
+    display: none;
+    background: none;
+    border: none;
+    color: var(--white);
+    font-size: 1.8rem;
+    cursor: pointer;
+}
+
+.navbar-links {
+    display: flex;
+    align-items: center;
+}
+
+.navbar-links a {
+    color: var(--white);
+    text-decoration: none;
+    margin-left: 20px;
+    font-size: 0.95rem;
+    transition: opacity 0.3s;
+}
+
+.navbar-links a:hover, .navbar-links a.active {
+    opacity: 0.8;
+    border-bottom: 2px solid var(--white);
+}
+
+/* --- DASHBOARD LAYOUT --- */
+.dashboard-wrapper {
+    margin-top: 100px;
+    width: 100%;
+    max-width: 1200px;
+    padding: 20px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.dashboard-header {
+    margin-bottom: 30px;
+}
+
+.dashboard-header h1 {
+    color: var(--text-main);
+}
+
+.dashboard-header p {
+    color: var(--text-muted);
+}
+
+/* --- STAT CARDS --- */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+}
+
+.stat-card {
+    background-color: var(--white);
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    text-align: center;
+    border-top: 4px solid var(--jobseeker-primary);
+}
+
+.stat-card h3 {
+    color: var(--text-muted);
+    font-size: 1rem;
+    margin-bottom: 10px;
+}
+
+.stat-number {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+/* --- QUICK ACTIONS --- */
+.dashboard-actions {
+    display: flex;
+    gap: 20px;
+}
+
+.action-box {
+    background-color: var(--white);
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    flex: 1;
+    border: 1px solid var(--border-color);
+}
+
+.action-box h2 {
+    color: var(--text-main);
+    margin-bottom: 10px;
+}
+
+.action-box p {
+    color: var(--text-muted);
+}
+/* =========================================================
+   AI CAREER COMPASS & TIMELINE STYLES
+   ========================================================= */
+
+.compass-container {
+    background-color: var(--white);
+    padding: 40px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.current-profile-summary {
+    background-color: var(--bg-light);
+    padding: 20px;
+    border-radius: 8px;
+    border-left: 4px solid var(--jobseeker-primary);
+    margin-bottom: 40px;
+}
+
+.current-profile-summary h3 {
+    color: var(--text-main);
+    margin-bottom: 10px;
+}
+
+/* --- VERTICAL TIMELINE --- */
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+/* The vertical line */
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background-color: var(--border-color);
+    border-radius: 2px;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 40px;
+}
+
+.timeline-item:last-child {
+    margin-bottom: 0;
+}
+
+/* The circles on the line */
+.timeline-dot {
+    position: absolute;
+    left: -38px; /* Centers the dot on the line */
+    top: 5px;
+    width: 20px;
+    height: 20px;
+    background-color: var(--jobseeker-primary);
+    border-radius: 50%;
+    border: 4px solid var(--white);
+    box-shadow: 0 0 0 2px var(--jobseeker-primary);
+}
+
+.timeline-content {
+    background-color: var(--white);
+    border: 1px solid var(--border-color);
+    padding: 25px;
+    border-radius: 8px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.timeline-content:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(13, 148, 136, 0.1);
+    border-color: var(--jobseeker-primary);
+}
+
+.timeline-year {
+    color: var(--jobseeker-primary);
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+}
+
+.timeline-title {
+    color: var(--text-main);
+    font-size: 1.4rem;
+    margin-bottom: 10px;
+}
+
+.timeline-focus {
+    color: var(--text-muted);
+    margin-bottom: 20px;
+    line-height: 1.6;
+}
+
+/* --- SKILL BADGES --- */
+.skills-to-learn strong {
+    display: block;
+    font-size: 0.9rem;
+    color: var(--text-main);
+    margin-bottom: 10px;
+}
+
+.skill-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.skill-badge {
+    background-color: #E0F2FE; /* Light blue contrast */
+    color: #0369A1;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+/* =========================================================
+   JOB CATALOG & SEARCH STYLES
+   ========================================================= */
+
+/* --- SEARCH BAR --- */
+.search-filter-container {
+    background-color: var(--white);
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    margin-bottom: 30px;
+    border: 1px solid var(--border-color);
+}
+
+.search-form {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
+
+.search-input {
+    flex: 2;
+    margin-bottom: 0; /* Override default form-group margin */
+}
+
+.filter-select {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.search-btn {
+    flex: 0.5;
+    margin-top: 0; /* Override default btn margin */
+}
+
+/* --- JOB GRID --- */
+.job-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 25px;
+}
+
+.job-card {
+    background-color: var(--white);
+    padding: 25px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--border-color);
+    transition: transform 0.3s ease, border-color 0.3s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.job-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--jobseeker-primary);
+}
+
+.job-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+}
+
+.job-title {
+    font-size: 1.2rem;
+    color: var(--text-main);
+    line-height: 1.3;
+}
+
+.job-company {
+    font-size: 1rem;
+    color: var(--jobseeker-primary);
+    font-weight: 600;
+    margin-bottom: 15px;
+}
+
+.job-type-badge {
+    background-color: #E0F2FE;
+    color: #0369A1;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+    margin-left: 10px;
+}
+
+.job-details {
+    margin-bottom: 25px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    flex-grow: 1; /* Pushes the button to the bottom */
+}
+
+.job-details p {
+    margin-bottom: 5px;
+}
+
+/* --- OUTLINE BUTTON --- */
+.btn-jobseeker-outline {
+    display: block;
+    text-align: center;
+    width: 100%;
+    padding: 12px;
+    background-color: transparent;
+    color: var(--jobseeker-primary);
+    border: 2px solid var(--jobseeker-primary);
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s ease;
+}
+
+.btn-jobseeker-outline:hover {
+    background-color: var(--jobseeker-primary);
+    color: var(--white);
+}
+
+.no-results {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 50px 20px;
+    background-color: var(--white);
+    border-radius: 8px;
+    border: 1px dashed var(--border-color);
+}
+
+.no-results p {
+    color: var(--text-muted);
+    margin-bottom: 20px;
+}
+/* =========================================================
+   JOB DETAILS PAGE STYLES
+   ========================================================= */
+
+.back-link-container {
+    margin-bottom: 20px;
+}
+
+.back-link {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.3s ease;
+}
+
+.back-link:hover {
+    color: var(--jobseeker-primary);
+}
+
+/* --- SPLIT LAYOUT --- */
+.job-details-layout {
+    display: flex;
+    gap: 30px;
+    align-items: flex-start;
+}
+
+.job-main-content {
+    flex: 2;
+    background-color: var(--white);
+    padding: 40px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--border-color);
+}
+
+.job-sidebar {
+    flex: 1;
+    position: sticky;
+    top: 100px; /* Keeps the apply button visible while scrolling */
+}
+
+/* --- HEADER & META --- */
+.job-title-large {
+    font-size: 2rem;
+    color: var(--text-main);
+    margin-bottom: 5px;
+}
+
+.job-company-large {
+    font-size: 1.2rem;
+    color: var(--jobseeker-primary);
+    margin-bottom: 20px;
+}
+
+.job-meta-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 30px;
+}
+
+.meta-tag {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    background-color: var(--bg-light);
+    padding: 6px 12px;
+    border-radius: 6px;
+}
+
+/* --- CONTENT SECTIONS --- */
+.job-description-section, .job-requirements-section {
+    margin-bottom: 30px;
+}
+
+.job-description-section h3, .job-requirements-section h3 {
+    color: var(--text-main);
+    margin-bottom: 15px;
+    font-size: 1.2rem;
+}
+
+.job-description-section p {
+    color: var(--text-muted);
+    line-height: 1.7;
+}
+
+.skill-badge-dark {
+    background-color: var(--jobseeker-primary);
+    color: var(--white);
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.requirements-note {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 15px;
+    font-style: italic;
+}
+
+/* --- ACTION CARD & BUTTONS --- */
+.action-card {
+    background-color: var(--white);
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--border-color);
+    text-align: center;
+}
+
+.match-score-container {
+    margin-bottom: 25px;
+}
+
+.match-circle {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 10px auto;
+    border-radius: 50%;
+    background-color: #ECFDF5;
+    border: 4px solid var(--jobseeker-primary);
+    color: var(--jobseeker-primary);
+    font-size: 1.5rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.match-text {
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.btn-large {
+    padding: 16px;
+    font-size: 1.1rem;
+}
+
+.apply-note {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 15px;
+}
+
+.sidebar-divider {
+    border: none;
+    border-top: 1px solid var(--border-color);
+    margin: 20px 0;
+}
+
+.btn-report {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    background-color: transparent;
+    color: var(--error-text);
+    border: 1px solid var(--error-text);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s ease;
+}
+
+.btn-report:hover {
+    background-color: var(--error-bg);
+}
+
+/* =========================================================
+   APPLICATION TRACKER TABLE STYLES
+   ========================================================= */
+
+.app-table-container {
+    background-color: var(--white);
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--border-color);
+    overflow: hidden; /* Keeps the rounded corners clean */
+    margin-bottom: 40px;
+}
+
+.app-data-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.app-data-table th, 
+.app-data-table td {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.app-data-table th {
+    background-color: #F8FAFC;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+}
+
+.app-data-table tbody tr:hover {
+    background-color: #F8FAFC;
+    transition: background-color 0.2s ease;
+}
+
+.app-data-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* --- STATUS BADGES --- */
+.app-status-badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: inline-block;
+    text-align: center;
+}
+
+.status-pending {
+    background-color: #FEF3C7; /* Light Yellow */
+    color: #D97706;
+}
+
+.status-review {
+    background-color: #DBEAFE; /* Light Blue */
+    color: #2563EB;
+}
+
+.status-shortlisted {
+    background-color: #D1FAE5; /* Light Green */
+    color: #059669;
+}
+
+.status-rejected {
+    background-color: #FEE2E2; /* Light Red */
+    color: #DC2626;
+}
+
+/* --- ACTION BUTTON --- */
+.btn-view-job {
+    background-color: #F3F4F6;
+    color: var(--jobseeker-primary);
+    padding: 8px 16px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-view-job:hover {
+    background-color: var(--jobseeker-primary);
+    color: var(--white);
+}
+
+/* --- MOBILE TABLE ADJUSTMENTS --- */
+@media (max-width: 768px) {
+    /* Force table to not be like tables anymore */
+    .app-data-table thead, 
+    .app-data-table tbody, 
+    .app-data-table th, 
+    .app-data-table td, 
+    .app-data-table tr { 
+        display: block; 
+    }
+    
+    /* Hide table headers (but not display: none;, for accessibility) */
+    .app-data-table thead tr { 
+        position: absolute;
+        top: -9999px;
+        left: -9999px;
+    }
+    
+    .app-data-table tr { 
+        border: 1px solid var(--border-color);
+        margin-bottom: 15px;
+        border-radius: 8px;
+        background-color: var(--white);
+    }
+    
+    .app-data-table td { 
+        border: none;
+        border-bottom: 1px solid #eee; 
+        position: relative;
+        padding-left: 40%; 
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+    
+    .app-data-table td:last-child {
+        border-bottom: none;
+        text-align: right;
+    }
+
+    /* Label the data */
+    .app-data-table td:before { 
+        content: attr(data-label);
+        position: absolute;
+        left: 15px;
+        width: 35%; 
+        padding-right: 10px; 
+        white-space: nowrap;
+        font-weight: 600;
+        color: var(--text-muted);
+        font-size: 0.85rem;
+    }
+}
+/* =========================================================
+   SAVED JOBS SPECIFIC STYLES
+   ========================================================= */
+
+.saved-job-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: auto; /* Pushes the buttons to the very bottom of the card */
+}
+
+.btn-remove-saved {
+    width: 100%;
+    padding: 12px;
+    background-color: var(--white);
+    color: var(--error-text);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-remove-saved:hover {
+    background-color: var(--error-bg);
+    border-color: var(--error-text);
+}
+/* =========================================================
+   INBOX & MESSAGING STYLES
+   ========================================================= */
+
+.inbox-container {
+    display: flex;
+    background-color: var(--white);
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    width: 100%;
+    height: 65vh; /* Takes up most of the screen */
+    min-height: 500px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    margin-bottom: 40px;
+}
+
+/* --- SIDEBAR CONTACTS --- */
+.inbox-sidebar {
+    width: 35%;
+    background-color: #F8FAFC;
+    border-right: 1px solid var(--border-color);
+    overflow-y: auto;
+}
+
+/* Unread Badge & Contact Item Alignment */
+.contact-item { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center;
+    padding: 15px 20px; 
+    text-decoration: none; 
+    color: #475569; 
+    border-bottom: 1px solid #e2e8f0; 
+    transition: background 0.2s; 
+}
+
+.unread-badge {
+    background-color: #ef4444; 
+    color: white;
+    border-radius: 20px;
+    padding: 2px 8px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    box-shadow: 0 2px 4px rgba(239, 68, 68, 0.2);
+}
+
+.contact-item:hover {
+    background-color: var(--white);
+}
+
+.contact-item.active {
+    background-color: var(--white);
+    border-left: 4px solid var(--jobseeker-primary);
+}
+
+.contact-name {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--text-main);
+}
+
+.contact-job-ref {
+    font-size: 0.8rem;
+    color: var(--jobseeker-primary);
+    margin-bottom: 5px;
+    font-weight: 600;
+}
+
+.contact-preview {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* --- MAIN CHAT AREA --- */
+.inbox-main {
+    width: 65%;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--white);
+}
+
+.chat-header {
+    padding: 20px;
+    border-bottom: 1px solid var(--border-color);
+    background-color: var(--white);
+    font-size: 1.1rem;
+    color: var(--text-main);
+}
+
+.chat-history {
+    flex-grow: 1;
+    padding: 20px;
+    overflow-y: auto;
+    background-color: #F9FAFB;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+/* Wrappers help align the bubbles completely to the left or right */
+.message-wrapper {
+    display: flex;
+    width: 100%;
+}
+
+.wrapper-sent {
+    justify-content: flex-end;
+}
+
+.wrapper-received {
+    justify-content: flex-start;
+}
+
+.message-bubble {
+    max-width: 70%;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    position: relative;
+}
+
+.msg-sent {
+    background-color: var(--jobseeker-primary);
+    color: var(--white);
+    border-bottom-right-radius: 2px;
+}
+
+.msg-received {
+    background-color: #E5E7EB;
+    color: var(--text-main);
+    border-bottom-left-radius: 2px;
+}
+
+.chat-timestamp {
+    display: block;
+    font-size: 0.7rem;
+    margin-top: 5px;
+    opacity: 0.8;
+    text-align: right;
+}
+
+.msg-received .chat-timestamp {
+    color: var(--text-muted);
+}
+
+/* --- CHAT INPUT --- */
+.chat-input-area {
+    padding: 15px 20px;
+    border-top: 1px solid var(--border-color);
+    background-color: var(--white);
+}
+
+.chat-input-area input {
+    flex-grow: 1;
+    padding: 12px 20px;
+    border: 1px solid var(--border-color);
+    border-radius: 30px;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.3s;
+}
+
+.chat-input-area input:focus {
+    border-color: var(--jobseeker-primary);
+}
+/* =========================================================
+   REPORTING & MODERATION STYLES
+   ========================================================= */
+
+.report-container {
+    background-color: var(--white);
+    padding: 40px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    max-width: 700px;
+    margin: 0 auto;
+    border-top: 5px solid var(--error-text); /* Red top border to indicate caution */
+}
+
+.report-header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.report-header h2 {
+    color: var(--error-text);
+    font-size: 1.8rem;
+    margin-bottom: 10px;
+}
+
+.report-header p {
+    color: var(--text-muted);
+    line-height: 1.6;
+    font-size: 0.95rem;
+}
+
+.btn-report-submit {
+    width: 100%;
+    padding: 14px;
+    background-color: var(--error-text);
+    color: var(--white);
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+    margin-top: 15px;
+}
+
+.btn-report-submit:hover {
+    background-color: #991B1B; /* Darker red */
+}
+/* --- TICKET STATUS BADGES --- */
+.status-reviewing {
+    background-color: #E0F2FE; /* Light Blue */
+    color: #0284C7;
+}
+
+.status-resolved {
+    background-color: #DCFCE7; /* Light Green */
+    color: #16A34A;
+}
+
+.status-dismissed {
+    background-color: #F3F4F6; /* Light Gray */
+    color: #4B5563;
+}
+/* =========================================
+   JOB CATALOG GRID & CARDS
+   ========================================= */
+
+.job-grid { 
+    display: grid; 
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); 
+    gap: 20px; 
+}
+
+.job-card { 
+    background: white; 
+    padding: 20px; 
+    border-radius: 8px; 
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05); 
+    border: 1px solid #e2e8f0; 
+    display: flex; 
+    flex-direction: column; 
+}
+
+.job-title-card { 
+    color: var(--jobseeker-primary, #1e3a8a); 
+    font-size: 1.25rem; 
+    margin: 0 0 5px 0; 
+}
+
+.company-name-card { 
+    color: #64748b; 
+    font-weight: bold; 
+    margin-bottom: 15px; 
+}
+
+.job-meta-card { 
+    font-size: 0.9rem; 
+    color: #475569; 
+    margin-bottom: 20px; 
+    line-height: 1.6;
+}
+
+.card-actions { 
+    margin-top: auto; 
+    display: flex; 
+    gap: 10px; 
+}
+
+.btn-view-catalog { 
+    flex: 1; 
+    text-align: center; 
+    padding: 10px; 
+    margin: 0;
+    text-decoration: none;
+    
+
+
+    
+}
+
+.save-job-form {
+    margin: 0;
+}
+
+.btn-save { 
+    background: #f8fafc; 
+    color: #64748b; 
+    border: 1px solid #cbd5e1; 
+    padding: 10px 15px; 
+    border-radius: 6px; 
+    cursor: pointer; 
+    font-weight: bold; 
+    transition: 0.2s; 
+    height: 100%;
+}
+
+.btn-save:hover { 
+    background: #f1f5f9; 
+}
+
+.btn-saved-active { 
+    background: #fee2e2; 
+    color: #ef4444; 
+    border: 1px solid #fecaca; 
+}
+
+.btn-saved-active:hover { 
+    background: #fecaca; 
+}
+
+.no-results-card {
+    grid-column: 1 / -1; 
+    text-align: center; 
+    padding: 40px; 
+    background: white; 
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.no-results-card h3 {
+    color: #475569;
+    margin-bottom: 10px;
+}
+/* =========================================
+   SAVED JOBS LIST STYLES
+   ========================================= */
+
+.saved-jobs-container {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.saved-card { 
+    background: white; 
+    padding: 20px; 
+    border-radius: 8px; 
+    border: 1px solid #e2e8f0; 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    box-shadow: 0 2px 5px rgba(0,0,0,0.02); 
+}
+
+.job-info h3 { 
+    margin: 0 0 5px 0; 
+    color: var(--jobseeker-primary, #1e3a8a); 
+}
+
+.job-info p { 
+    margin: 0; 
+    color: #64748b; 
+    font-size: 0.95rem; 
+}
+
+.saved-date {
+    font-size: 0.85rem !important; 
+    margin-top: 5px !important; 
+    color: #94a3b8 !important;
+}
+
+/* --- REPLACE YOUR OLD SAVED ACTIONS CSS WITH THIS --- */
+.saved-actions { 
+    display: flex; 
+    gap: 10px; 
+    align-items: stretch; /* This forces both child elements to be the exact same height */
+}
+
+.saved-actions .btn-jobseeker {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0; 
+    padding: 10px 20px !important;
+    box-sizing: border-box;
+}
+
+.unsave-form {
+    margin: 0;
+    display: flex; /* Makes the form wrapper fill the height */
+}
+
+.btn-remove-saved { 
+    background: #fee2e2; 
+    color: #ef4444; 
+    border: 1px solid #fecaca; 
+    padding: 10px 20px; 
+    border-radius: 6px; 
+    cursor: pointer; 
+    font-weight: bold; 
+    transition: 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    font-size: 1rem;
+    height: 100%;
+}
+
+.btn-remove-saved:hover { 
+    background: #fecaca; 
+}
+/* =========================================
+   SEARCH & FILTER BAR
+   ========================================= */
+
+.search-filter-container {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 30px;
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    border: 1px solid #e2e8f0;
+    align-items: center;
+}
+
+.search-input {
+    flex: 2;
+    padding: 12px 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 1rem;
+    box-sizing: border-box;
+}
+
+.filter-select {
+    flex: 1;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 1rem;
+    background-color: #f8fafc;
+    color: #334155;
+    box-sizing: border-box;
+}
+
+.btn-search {
+    flex: 0 0 auto; /* Tells the button NOT to stretch */
+    width: auto !important; /* Forces it to ignore the 100% width from your global button class */
+    padding: 12px 30px;
+    margin: 0;
+    white-space: nowrap; /* Prevents the word "Search" from wrapping */
+}
+
+.btn-clear-search {
+    background: #f1f5f9;
+    color: #475569;
+    padding: 12px 20px;
+    text-decoration: none;
+    border-radius: 6px;
+    font-weight: bold;
+    border: 1px solid #cbd5e1;
+    transition: 0.2s;
+}
+
+.btn-clear-search:hover {
+    background: #e2e8f0;
+}
+/* =========================================
+   JOBSEEKER INBOX UI STYLES
+   ========================================= */
+
+.inbox-container { 
+    display: flex; 
+    height: 70vh; 
+    background: white; 
+    border-radius: 8px; 
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05); 
+    border: 1px solid #e2e8f0; 
+    overflow: hidden; 
+    margin-top: 20px; 
+}
+
+/* --- SIDEBAR --- */
+.inbox-sidebar { 
+    width: 300px; 
+    background-color: #f8fafc; 
+    border-right: 1px solid #e2e8f0; 
+    display: flex; 
+    flex-direction: column; 
+}
+.chat-header { 
+    padding: 20px; 
+    background-color: #f1f5f9; 
+    font-weight: bold; 
+    color: #334155; 
+    border-bottom: 1px solid #e2e8f0; 
+}
+.contact-list { 
+    overflow-y: auto; 
+    flex-grow: 1; 
+}
+.contact-item { 
+    display: block; 
+    padding: 15px 20px; 
+    text-decoration: none; 
+    color: #475569; 
+    border-bottom: 1px solid #e2e8f0; 
+    transition: background 0.2s; 
+}
+.contact-item:hover { background-color: #f1f5f9; }
+.no-contacts { padding: 20px; color: #94a3b8; text-align: center; font-size: 0.9rem; }
+.active-contact { background-color: #e2e8f0; border-left: 4px solid #0d9488; font-weight: bold; }
+
+/* --- MAIN CHAT AREA --- */
+.inbox-main { 
+    flex-grow: 1; 
+    display: flex; 
+    flex-direction: column; 
+    background-color: #ffffff; 
+    min-width: 0; /* Prevents flexbox stretching bugs */
+}
+.chat-header-main { 
+    padding: 20px; 
+    background-color: white; 
+    font-weight: bold; 
+    font-size: 1.2rem; 
+    color: #1e293b; 
+    border-bottom: 1px solid #e2e8f0; 
+}
+.chat-history { 
+    flex-grow: 1; 
+    padding: 20px; 
+    overflow-y: auto; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 15px; 
+    background-color: #f8fafc; 
+}
+.empty-chat-msg { text-align: center; color: #94a3b8; margin: auto; }
+
+/* --- CHAT BUBBLES --- */
+.message-wrapper { display: flex; width: 100%; }
+.wrapper-sent { justify-content: flex-end; }
+.wrapper-received { justify-content: flex-start; }
+.message-bubble { 
+    max-width: 60%; 
+    padding: 12px 18px; 
+    border-radius: 18px; 
+    font-size: 1rem; 
+    line-height: 1.5; 
+    position: relative; 
+    word-wrap: break-word; /* Prevents super long URLs from breaking the bubble */
+}
+.msg-received { background-color: #e2e8f0; color: #1e293b; border-bottom-left-radius: 4px; }
+.msg-sent { background-color: #0d9488; color: white; border-bottom-right-radius: 4px; }
+.chat-timestamp { font-size: 0.75rem; margin-top: 5px; text-align: right; opacity: 0.8; }
+.msg-received .chat-timestamp { color: #64748b; }
+
+/* --- FIXED INPUT AREA & BUTTON --- */
+.chat-input-area { 
+    display: flex; 
+    flex-direction: row; /* Forces left-to-right */
+    flex-wrap: nowrap; /* PREVENTS the button from dropping to the next line */
+    align-items: center; /* Vertically centers the input and button */
+    padding: 15px; 
+    background-color: white; 
+    border-top: 1px solid #e2e8f0; 
+    gap: 15px; 
+    margin: 0; 
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.chat-input { 
+    flex: 1 1 auto; /* Take up all available space but shrink if needed */
+    min-width: 0;
+    padding: 12px 20px; 
+    border: 1px solid #cbd5e1; 
+    border-radius: 25px; 
+    outline: none; 
+    font-size: 1rem; 
+    box-sizing: border-box;
+}
+.chat-input:focus { border-color: #0d9488; }
+
+.btn-send-chat { 
+    flex: 0 0 auto; /* PREVENTS the button from resizing or getting squished */
+    background: linear-gradient(135deg, #0d9488, #14b8a6); 
+    color: white; 
+    border: none; 
+    padding: 12px 28px; 
+    border-radius: 25px; 
+    cursor: pointer; 
+    font-weight: bold; 
+    font-size: 1rem; 
+    box-shadow: 0 4px 6px rgba(13, 148, 136, 0.2); 
+    transition: all 0.2s ease; 
+    margin: 0;
+}
+
+.btn-send-chat:hover { 
+    background: linear-gradient(135deg, #0f766e, #0d9488); 
+    box-shadow: 0 6px 12px rgba(13, 148, 136, 0.3); 
+    transform: translateY(-2px); 
+}
+
+.btn-send-chat:active { 
+    transform: scale(0.95); 
+    box-shadow: 0 2px 4px rgba(13, 148, 136, 0.2); 
+}
+/* --- INBOX REFRESH BUTTON (JOBSEEKER) --- */
+.btn-refresh-chat {
+    background-color: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    padding: 6px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.btn-refresh-chat:hover {
+    background-color: #e2e8f0;
+    color: #0f766e; /* Teal hover tint */
+    border-color: #94a3b8;
+}
+/* --- JOB CATALOG CARD HEADER (LOGO + TEXT) --- */
+.card-header-flex {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 15px;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 15px;
+}
+
+.catalog-company-logo {
+    width: 60px;
+    height: 60px;
+    min-width: 60px; /* CRITICAL: Tells Flexbox NEVER to squish this image */
+    min-height: 60px; /* CRITICAL */
+    object-fit: cover; /* Crops perfectly inside the square without stretching */
+    border-radius: 8px; 
+    border: 1px solid #e2e8f0;
+    background-color: white; 
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    flex-shrink: 0; /* Acts as a secondary anchor to prevent shrinking */
+}
+
+.card-header-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.card-header-text .job-title-card {
+    margin: 0 0 5px 0; /* Override old margins */
+    line-height: 1.2;
+}
+
+.card-header-text .company-name-card {
+    margin: 0;
+}
+/* --- INBOX LOGO STYLES --- */
+.inbox-sidebar-logo {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    border-radius: 50%; /* Perfect circle for the sidebar */
+    object-fit: cover;
+    border: 1px solid #e2e8f0;
+    background-color: white;
+    flex-shrink: 0;
+}
+
+.inbox-header-logo {
+    width: 45px;
+    height: 45px;
+    min-width: 45px;
+    border-radius: 8px; /* Slightly rounded square for the main header */
+    object-fit: cover;
+    border: 1px solid #e2e8f0;
+    background-color: white;
+    flex-shrink: 0;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+/* =========================================
+   Profile Picture Upload Styles
+   ========================================= */
+.avatar-wrapper {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.avatar-preview {
+    width: 160px;   /* Increased size for desktop */
+    height: 160px;  /* Increased size for desktop */
+    border-radius: 50%; 
+    border: 4px solid #008080; 
+    object-fit: cover; 
+    margin: 0 auto 15px auto;
+    display: block;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    background-color: #e2e8f0; 
+    transition: width 0.3s ease, height 0.3s ease; /* Smooth transition when resizing */
+}
+.btn-upload-avatar {
+    background-color: #f1f5f9;
+    color: #334155;
+    padding: 8px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    transition: all 0.2s ease-in-out;
+    display: inline-block;
+}
+
+.btn-upload-avatar:hover {
+    background-color: #e2e8f0;
+    color: #0f172a;
+}
+
+/* =========================================
+   Resume / File Upload Box Styles
+   ========================================= */
+.file-upload-box {
+    background-color: #f8fafc;
+    padding: 25px 20px;
+    border: 2px dashed #cbd5e1;
+    border-radius: 8px;
+    text-align: center;
+    margin-bottom: 15px;
+    transition: border-color 0.2s;
+}
+
+.file-upload-box:hover {
+    border-color: #008080;
+}
+
+.form-control-file {
+    display: block;
+    margin: 15px auto 5px auto;
+    font-size: 0.95rem;
+    color: #475569;
+    cursor: pointer;
+}
+
+.current-file-link {
+    margin-top: 15px;
+    font-size: 0.95rem;
+    padding-top: 15px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.current-file-link a {
+    color: #008080;
+    text-decoration: none;
+    font-weight: bold;
+    transition: color 0.2s;
+}
+
+.current-file-link a:hover {
+    color: #006666;
+    text-decoration: underline;
+}
+
+/* =========================================
+   Section Titles (If not already styled)
+   ========================================= */
+.section-title {
+    color: #1e293b;
+    font-size: 1.15rem;
+    border-bottom: 2px solid #f1f5f9;
+    padding-bottom: 8px;
+    margin-top: 30px;
+    margin-bottom: 15px;
+}
+@media (max-width: 768px) {
+    .avatar-preview {
+        width: 110px;  /* Shrinks on mobile */
+        height: 110px; /* Shrinks on mobile */
+        border-width: 3px; /* Slightly thinner border for mobile */
+    }
+    
+    .btn-upload-avatar {
+        font-size: 0.8rem;
+        padding: 6px 12px;
+    }
+}
+
+/* Mobile Responsiveness for Search Bar */
+@media (max-width: 768px) {
+    .search-filter-container {
+        flex-direction: column;
+    }
+    .search-input, .filter-select, .btn-search, .btn-clear-search {
+        width: 100%;
+    }
+    /* Mobile tweaks for the Job Catalog Header */
+    .card-header-flex {
+        gap: 12px; /* Slightly tighter gap on small screens */
+        align-items: flex-start; /* If the job title wraps to 3 lines, keeps the logo at the top instead of middle */
+    }
+
+    .catalog-company-logo {
+        width: 50px; /* Scales down slightly for phones */
+        height: 50px;
+        min-width: 50px;
+        min-height: 50px;
+    }
+    
+    .card-header-text .job-title-card {
+        font-size: 1.1rem; /* Prevents massive titles from taking up the whole screen */
+    }
+}
+/* --------------------------------------------------- */
+
+/* Make it stack neatly on mobile screens */
+@media (max-width: 768px) {
+    .saved-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+    
+    .saved-actions {
+        width: 100%;
+    }
+    
+    .saved-actions a, .saved-actions form, .saved-actions button {
+        flex: 1;
+        width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    .report-container {
+        padding: 25px 20px;
+    }
+}
+/* --- MOBILE MESSAGING ADJUSTMENTS --- */
+@media (max-width: 768px) {
+    .inbox-container {
+        flex-direction: column;
+        height: 80vh;
+    }
+    
+    .inbox-sidebar {
+        width: 100%;
+        height: 30%;
+        border-right: none;
+        border-bottom: 2px solid var(--border-color);
+    }
+    
+    .inbox-main {
+        width: 100%;
+        height: 70%;
+    }
+    
+    .message-bubble {
+        max-width: 85%;
+    }
+}
+
+/* --- MOBILE ADJUSTMENTS --- */
+@media (max-width: 992px) {
+    .job-details-layout {
+        flex-direction: column;
+    }
+    .job-sidebar {
+        position: static;
+        width: 100%;
+    }
+}
+
+
+/* --- MOBILE ADJUSTMENTS --- */
+@media (max-width: 768px) {
+    .search-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .search-btn {
+        padding: 14px;
+    }
+}
+
+/* --- MOBILE TIMELINE ADJUSTMENTS --- */
+@media (max-width: 768px) {
+    .compass-container {
+        padding: 25px 15px;
+    }
+    .timeline {
+        padding-left: 20px;
+    }
+    .timeline-dot {
+        left: -28px;
+        width: 16px;
+        height: 16px;
+    }
+    .timeline-content {
+        padding: 15px;
+    }
+}
+
+/* =========================================================
+   MOBILE RESPONSIVENESS (Max Width: 768px)
+   ========================================================= */
+@media (max-width: 768px) {
+    .hamburger {
+        display: block;
+        position: absolute;
+        right: 20px;
+        top: 15px;
+    }
+
+    .navbar-links {
+        display: none;
+        flex-direction: column;
+        width: 100%;
+        background-color: var(--jobseeker-hover);
+        padding-top: 15px;
+        padding-bottom: 15px;
+        position: absolute;
+        top: 60px;
+        left: 0;
+    }
+
+    .navbar-links.active {
+        display: flex; 
+    }
+
+    .navbar-links a {
+        margin: 5px 20px;
+        padding: 12px;
+        text-align: center;
+        border-radius: 6px;
+        border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .navbar-links a:hover {
+        background-color: rgba(255,255,255,0.1);
+    }
+
+    .dashboard-actions {
+        flex-direction: column;
+    }
+}
+
+/* --- MOBILE RESPONSIVENESS --- */
+@media (max-width: 480px) {
+    .form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+    .auth-card {
+        padding: 30px 20px;
+    }
+}
