@@ -40,15 +40,12 @@ cd WorkConnect
 
 4.Update the credentials with your local setup:
 
-Ini, TOML
-
 DB_USER="root"
 DB_PASS=""
 DB_NAME="workconnect_db"
 GEMINI_API_KEY="insert_your_actual_api_key_here"
 MAIL_USERNAME="your_email@gmail.com"
 MAIL_PASSWORD="insert_your_gmail_app_password_here"
-(Note: Never upload your real .env file to GitHub!)
 
 5. Obtaining Your API & Mail Keys
 To ensure the AI Career Compass and Email OTP features work correctly on your local machine, you must generate your own credentials.
@@ -63,7 +60,7 @@ A. How to get a Google Gemini API Key:
 
 4.Click Create API key and copy the generated string.
 
-5.aste this string into your .env file as the GEMINI_API_KEY.
+5.Paste this string into your .env file as the GEMINI_API_KEY.
 
 B. How to set up the Email OTP (Gmail App Password):
 You cannot use your standard Gmail password to send emails via PHPMailer. You must generate a dedicated App Password.
