@@ -128,12 +128,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['apply_job'])) {
 
                 $subject = "WorkConnect: New Applicant for " . $job['title'];
                 $htmlBody = "
-                    <div style='font-family: Arial, sans-serif; padding: 20px; border: 1px solid #e2e8f0; border-radius: 10px; max-width: 600px;'>
+                    <div style='font-family: Arial, sans-serif; padding: 20px; border: 1px solid #E0E0E0; border-radius: 10px; max-width: 600px;'>
                         <h2 style='color: #3b82f6;'>New Application Received!</h2>
                         <p>Hi <strong>" . htmlspecialchars($job['company_name']) . "</strong>,</p>
                         <p>Great news! <strong>" . htmlspecialchars($applicant_name) . "</strong> has just submitted an application for your <strong>" . htmlspecialchars($job['title']) . "</strong> position.</p>
                         <p>Log in to your WorkConnect Employer Dashboard to review their tailored cover letter and resume.</p>
-                        <a href='http://127.0.0.1/WorkConnect/employer/employer_login.php' style='display:inline-block; background:#0f172a; color:white; padding:12px 24px; text-decoration:none; border-radius:6px; font-weight: bold; margin-top: 15px;'>Review Application</a>
+                        <a href='http://127.0.0.1/WorkConnect/employer/employer_login.php' style='display:inline-block; background:#0D1B2A; color:white; padding:12px 24px; text-decoration:none; border-radius:6px; font-weight: bold; margin-top: 15px;'>Review Application</a>
                     </div>
                 ";
                 sendWorkConnectEmail($job['employer_email'], $subject, $htmlBody);
@@ -161,7 +161,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['apply_job'])) {
     <title><?php echo htmlspecialchars($job['title']); ?> - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/jobseeker_style.css">
 </head>
-<body>
+<body class="jobseeker-body-bg">
 
     <?php include 'jobseeker_navbar.php'; ?>
 
@@ -184,10 +184,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['apply_job'])) {
                     <h2 class="job-company-large"><?php echo htmlspecialchars($job['company_name']); ?></h2>
                     
                     <div class="job-meta-tags">
-                        <span class="meta-tag">📍 <?php echo htmlspecialchars($job['location']); ?></span>
-                        <span class="meta-tag">💼 <?php echo htmlspecialchars($job['type']); ?></span>
-                        <span class="meta-tag">💰 <?php echo htmlspecialchars($job['salary']); ?></span>
-                        <span class="meta-tag">🕒 Posted <?php echo date('M d, Y', strtotime($job['created_at'])); ?></span>
+                        <span class="meta-tag"><span class="icon"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span> <?php echo htmlspecialchars($job['location']); ?></span>
+                        <span class="meta-tag"><span class="icon"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span> <?php echo htmlspecialchars($job['type']); ?></span>
+                        <span class="meta-tag"><span class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1.1-3 2.5S10.3 12 12 12s3 1.1 3 2.5-1.3 2.5-3 2.5-3-1.1-3-2.5"/></svg></span> <?php echo htmlspecialchars($job['salary']); ?></span>
+                        <span class="meta-tag"><span class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></span> Posted <?php echo date('M d, Y', strtotime($job['created_at'])); ?></span>
                     </div>
                 </div>
 
@@ -214,70 +214,76 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['apply_job'])) {
                 <div class="action-card">
                     
                     <?php if ($is_blocked): ?>
-                        <div class="alert alert-error" style="text-align: center; margin-bottom: 15px; background-color: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; padding: 20px; border-radius: 8px;">
-                            <strong style="display: block; font-size: 1.2rem; margin-bottom: 8px;">Action Blocked 🛑</strong>
-                            <p style="font-size: 0.95rem; margin-bottom: 0; line-height: 1.5;">You are currently marked as <strong>Employed (Full-Time)</strong> in the system. You cannot apply for another Full-Time position.</p>
+                        <div class="status-panel blocked">
+                            <strong class="status-title">Action Blocked</strong>
+                            <p>You are currently marked as <strong>Employed (Full-Time)</strong> in the system. You cannot apply for another Full-Time position.</p>
                         </div>
                         
-                        <div style="text-align: center; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid #e2e8f0;">
-                            <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 10px;">Did you resign, or is this status incorrect?</p>
-                            <a href="report_employer.php?type=Bug&id=<?php echo $jobseeker_id; ?>" style="background-color: #f59e0b; color: white; padding: 8px 15px; border-radius: 5px; text-decoration: none; font-size: 0.9rem; font-weight: bold; display: inline-block; transition: background 0.3s;">
-                                🔄 Appeal Employment Status
+                        <div class="appeal-box">
+                            <p>Did you resign, or is this status incorrect?</p>
+                            <a href="report_employer.php?type=Bug&id=<?php echo $jobseeker_id; ?>" class="btn-secondary">
+                                Appeal Employment Status
                             </a>
                         </div>
 
                     <?php elseif ($has_applied): ?>
-                        <div class="alert alert-success" style="text-align: center; margin-bottom: 0; background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; padding: 20px; border-radius: 8px;">
-                            <strong style="display: block; font-size: 1.2rem; margin-bottom: 5px;">Application Sent! ✔️</strong>
+                        <div class="status-panel applied">
+                            <strong class="status-title">Application Sent!</strong>
                             The employer is reviewing your tailored application.
                         </div>
                     <?php else: ?>
                         <form action="job_details.php?id=<?php echo $job_id; ?>" method="POST" enctype="multipart/form-data">
                             
-                            <label style="display: block; text-align: left; font-weight: bold; margin-bottom: 12px; font-size: 1.1rem; color: var(--jobseeker-primary, #1e3a8a);">
+                            <label class="action-card-label">
                                 Choose Your Resume *
                             </label>
 
                             <!-- NEW: RESUME CHOICE SECTION -->
-                            <div style="margin-bottom: 20px; text-align: left; background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                            <div class="radio-group-box">
                                 <?php if (!empty($default_cv_path)): ?>
-                                    <label style="display: block; margin-bottom: 10px; cursor: pointer;">
+                                    <label class="radio-option" for="radio_default">
                                         <input type="radio" name="resume_choice" value="default" id="radio_default" checked onchange="toggleResumeUpload()"> 
-                                        <strong>Use Default Resume</strong>
-                                        <a href="<?php echo htmlspecialchars($default_cv_path); ?>" target="_blank" style="font-size: 0.8rem; color: #3b82f6; text-decoration: none; margin-left: 10px;">(View Current)</a>
+                                        <span class="radio-option-body">
+                                            <strong>Use Default Resume</strong>
+                                            <a href="<?php echo htmlspecialchars($default_cv_path); ?>" target="_blank" class="radio-option-link">(View Current)</a>
+                                        </span>
                                     </label>
                                 <?php else: ?>
-                                    <label style="display: block; margin-bottom: 10px; color: #94a3b8; cursor: not-allowed;">
+                                    <label class="radio-option disabled">
                                         <input type="radio" name="resume_choice" value="default" disabled> 
-                                        <strong>Use Default Resume</strong> <span style="font-size: 0.8rem;">(No resume saved in profile)</span>
+                                        <span class="radio-option-body">
+                                            <strong>Use Default Resume</strong>
+                                            <span class="radio-option-note">(No resume saved in profile)</span>
+                                        </span>
                                     </label>
                                 <?php endif; ?>
 
-                                <label style="display: block; cursor: pointer;">
+                                <label class="radio-option" for="radio_new">
                                     <input type="radio" name="resume_choice" value="new" id="radio_new" <?php echo empty($default_cv_path) ? 'checked' : ''; ?> onchange="toggleResumeUpload()"> 
-                                    <strong>Upload Tailored Resume</strong>
+                                    <span class="radio-option-body"><strong>Upload Tailored Resume</strong></span>
                                 </label>
                             </div>
 
                             <!-- NEW: DYNAMIC UPLOAD SECTION -->
-                            <div id="upload_section" style="<?php echo empty($default_cv_path) ? 'display:block;' : 'display:none;'; ?>">
-                                <p style="text-align: left; font-size: 0.85rem; color: #64748b; margin-bottom: 10px; margin-top: -5px;">
+                            <div id="upload_section" class="form-group" style="<?php echo empty($default_cv_path) ? 'display:block;' : 'display:none;'; ?>">
+                                <span class="help-text" style="margin-top: 0;">
                                     Upload a specific resume tailored just for this position.
-                                </p>
-                                <input type="file" name="application_resume" id="application_resume" accept=".pdf,.doc,.docx" class="form-control" style="margin-bottom: 20px; width: 100%; padding: 10px; border: 1px dashed #cbd5e1; background-color: #f8fafc; border-radius: 6px;" <?php echo empty($default_cv_path) ? 'required' : ''; ?>>
+                                </span>
+                                <input type="file" name="application_resume" id="application_resume" accept=".pdf,.doc,.docx" class="form-control-file" <?php echo empty($default_cv_path) ? 'required' : ''; ?>>
                             </div>
 
-                            <label style="display: block; text-align: left; font-weight: bold; margin-bottom: 8px; font-size: 1.1rem; color: var(--jobseeker-primary, #1e3a8a);">
+                            <label class="action-card-label">
                                 Your Cover Letter *
                             </label>
-                            <p style="text-align: left; font-size: 0.9rem; color: #64748b; margin-bottom: 15px;">
+                            <p class="action-card-sub">
                                 Take your time to explain why your skills make you the best candidate for this position.
                             </p>
                             
-                            <textarea name="cover_letter" class="form-control" rows="12" placeholder="Dear Hiring Manager..." required 
-                                      style="margin-bottom: 20px; resize: vertical; padding: 15px; font-size: 1rem; line-height: 1.6; border: 2px solid #cbd5e1; border-radius: 8px; width: 100%; box-sizing: border-box; background-color: #f8fafc;"></textarea>
+                            <div class="form-group">
+                                <textarea name="cover_letter" class="form-control" rows="12" placeholder="Dear Hiring Manager..." required></textarea>
+                            </div>
                             
-                            <button type="submit" name="apply_job" class="btn-jobseeker btn-large" style="width: 100%; padding: 15px; font-size: 1.1rem;">
+                            <button type="submit" name="apply_job" class="btn-jobseeker btn-large btn-block">
                                 Submit Application
                             </button>
                         </form>
@@ -301,16 +307,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['apply_job'])) {
                     <?php endif; ?>
 
                     <?php if (!$is_blocked): ?>
-                        <hr class="sidebar-divider" style="margin: 25px 0; border: 0; border-top: 1px solid #e2e8f0;">
+                        <hr class="sidebar-divider">
                     <?php endif; ?>
                     
-                    <a href="report_employer.php?type=job&id=<?php echo $job_id; ?>" class="btn-report" style="display: block; text-align: center; color: #ef4444; text-decoration: none; font-weight: bold;">
-                        ⚠️ Report this Job Posting
+                    <a href="report_employer.php?type=job&id=<?php echo $job_id; ?>" class="btn-report">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 2.5 17.5A1.5 1.5 0 0 0 3.8 20h16.4a1.5 1.5 0 0 0 1.3-2.5L13.7 3.9a1.5 1.5 0 0 0-2.6 0Z"/></svg>
+                        Report this Job Posting
                     </a>
                 </div>
             </div>
         </div>
     </div>
-    <script src="../assets/js/navbar.js"></script>
+    <script src="../assets/js/jobseeker_sidebar.js"></script>
 </body>
 </html>

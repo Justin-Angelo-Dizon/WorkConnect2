@@ -46,13 +46,14 @@ $stmt->close();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Reports - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/employer_style.css">
     <style>
         .ticket-pending { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; padding: 4px 10px; border-radius: 12px; font-size: 0.85rem; font-weight: bold; }
         .ticket-resolved { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; padding: 4px 10px; border-radius: 12px; font-size: 0.85rem; font-weight: bold; }
         .ticket-dismissed { background-color: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 4px 10px; border-radius: 12px; font-size: 0.85rem; font-weight: bold; }
     </style>
 </head>
-<body style="align-items: flex-start;">
+<body class="employer-body-bg">
 
 <?php include 'employer_navbar.php'; ?>
 
@@ -130,6 +131,6 @@ $stmt->close();
             </div>
         <?php endif; ?>
     </div>
- <script src="../assets/js/navbar.js"></script>
+ <script src="../assets/js/employer_sidebar.js"></script>
 </body>
 </html>

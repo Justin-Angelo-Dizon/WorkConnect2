@@ -48,14 +48,14 @@ $stmt->close();
     <title>My Reports - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/jobseeker_style.css">
 </head>
-<body>
+<body class="jobseeker-body-bg">
 
     <?php include 'jobseeker_navbar.php'; ?>
 
     <div class="dashboard-wrapper">
         <div class="dashboard-header">
-            <h1 style="color: var(--error-text);">My Submitted Reports</h1>
-            <p>Track the status of the issues and users you have reported to the admin team.</p>
+            <h1 class="page-title">My Submitted Reports</h1>
+            <p class="page-subtitle">Track the status of the issues and users you have reported to the admin team.</p>
         </div>
 
         <div class="app-table-container">
@@ -100,7 +100,7 @@ $stmt->close();
                                 <td data-label="Date Submitted"><?php echo $date_submitted; ?></td>
                                 <td data-label="Category">
                                     <strong><?php echo htmlspecialchars($report['reported_type']); ?></strong>
-                                    <div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">
+                                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
                                         "<?php echo htmlspecialchars(substr($report['reason'], 0, 30)) . (strlen($report['reason']) > 30 ? '...' : ''); ?>"
                                     </div>
                                 </td>
@@ -115,15 +115,21 @@ $stmt->close();
                     </tbody>
                 </table>
             <?php else: ?>
-                <div class="no-results" style="padding: 40px; text-align: center;">
-                    <h3>You have not submitted any reports.</h3>
-                    <p>If you encounter suspicious behavior, use the "Report" button on a job listing.</p>
-                    <a href="job_catalog.php" class="btn-jobseeker" style="display: inline-block; width: auto; padding: 10px 20px; margin-top: 15px;">Browse Jobs</a>
-                </div>
+                <div class="empty-state">
+    <span class="empty-state-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+            <path d="m9 12 2 2 4-4"/>
+        </svg>
+    </span>
+    <h3>You have not submitted any reports.</h3>
+    <p>If you encounter suspicious behavior, use the "Report" button on a job listing.</p>
+    <a href="job_catalog.php" class="btn-jobseeker">Browse Jobs</a>
+</div>
             <?php endif; ?>
         </div>
     </div>
 
-    <script src="../assets/js/navbar.js"></script>
+    <script src="../assets/js/jobseeker_sidebar.js"></script>
 </body>
 </html>

@@ -1,10 +1,8 @@
 <?php
 session_start();
 
-// Connect to your database
 require_once '../includes/db_connect.php';
 
-// SECURITY CHECK
 if (!isset($_SESSION['jobseeker_id']) || $_SESSION['role'] !== 'jobseeker') {
     header("Location: jobseeker_login.php");
     exit();
@@ -13,8 +11,14 @@ if (!isset($_SESSION['jobseeker_id']) || $_SESSION['role'] !== 'jobseeker') {
 $user_id = $_SESSION['jobseeker_id'];
 $success_message = "";
 $error_message = "";
+$debug_info = "";
 
-// 1. FETCH EXISTING DATA: Pre-fill the form if the user already has a profile
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_FILES['resume'])) {
+    $upload_max = ini_get('upload_max_filesize');
+    $post_max = ini_get('post_max_size');
+    $debug_info = "upload_max_filesize: $upload_max | post_max_size: $post_max";
+}
+
 $stmt = $conn->prepare("SELECT * FROM jobseeker_profiles WHERE user_id = ?");
 $stmt->bind_param("i", $user_id);
 $stmt->execute();
@@ -22,7 +26,6 @@ $result = $stmt->get_result();
 $profile = $result->fetch_assoc();
 $stmt->close();
 
-// 2. HANDLE FORM SUBMISSION: Save or Update the data
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $phone = trim($_POST['phone']); 
     $edu = trim($_POST['education']);
@@ -31,14 +34,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $certifications = trim($_POST['certifications']); 
     $industry = trim($_POST['preferred_industry']);
     
-    // Default to existing paths so we don't accidentally overwrite them
     $cv_path = $profile['cv_path'] ?? null; 
     $profile_pic_path = $profile['profile_picture'] ?? null;
 
-    // --- HANDLE PROFILE PICTURE UPLOAD LOGIC ---
     if (isset($_FILES['profile_picture']) && $_FILES['profile_picture']['error'] === UPLOAD_ERR_OK) {
         $pic_upload_dir = '../uploads/profile_pictures/';
-        if (!is_dir($pic_upload_dir)) {
+        if (!file_exists($pic_upload_dir)) {
             mkdir($pic_upload_dir, 0777, true);
         }
 
@@ -61,33 +62,58 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
     }
 
-    // --- HANDLE RESUME UPLOAD LOGIC ---
-    if (isset($_FILES['resume']) && $_FILES['resume']['error'] === UPLOAD_ERR_OK) {
-        $upload_dir = '../uploads/resumes/';
-        if (!is_dir($upload_dir)) {
-            mkdir($upload_dir, 0777, true);
-        }
+    if (isset($_FILES['resume']) && $_FILES['resume']['error'] !== UPLOAD_ERR_NO_FILE) {
 
-        $file_name = $_FILES['resume']['name'];
-        $file_tmp = $_FILES['resume']['tmp_name'];
-        $file_ext = strtolower(pathinfo($file_name, PATHINFO_EXTENSION));
-        $allowed_ext = ['pdf', 'doc', 'docx'];
-        
-        if (in_array($file_ext, $allowed_ext)) {
-            $new_file_name = 'resume_user_' . $user_id . '_' . time() . '.' . $file_ext;
-            $destination = $upload_dir . $new_file_name;
-            
-            if (move_uploaded_file($file_tmp, $destination)) {
-                $cv_path = $destination; 
-            } else {
-                $error_message .= "Failed to save the uploaded resume. ";
+        if ($_FILES['resume']['error'] !== UPLOAD_ERR_OK) {
+            switch ($_FILES['resume']['error']) {
+                case UPLOAD_ERR_INI_SIZE:
+                case UPLOAD_ERR_FORM_SIZE:
+                    $error_message .= "Your resume file is too large for the server's upload limit. Please upload a smaller file. ";
+                    break;
+                case UPLOAD_ERR_PARTIAL:
+                    $error_message .= "The resume upload was interrupted. Please try again. ";
+                    break;
+                case UPLOAD_ERR_NO_TMP_DIR:
+                case UPLOAD_ERR_CANT_WRITE:
+                    error_log('profile_setup: resume upload failed, PHP error code ' . $_FILES['resume']['error'] . ' (server tmp/upload dir issue).');
+                    $error_message .= "The server could not process the resume upload right now. Please try again shortly. ";
+                    break;
+                default:
+                    error_log('profile_setup: resume upload failed, PHP error code ' . $_FILES['resume']['error']);
+                    $error_message .= "Failed to upload the resume. ";
             }
         } else {
-            $error_message .= "Invalid resume format. Please upload PDF, DOC, or DOCX. ";
+            $upload_dir = '../uploads/resumes/';
+            if (!file_exists($upload_dir)) {
+                mkdir($upload_dir, 0777, true);
+            }
+
+            if (!is_writable($upload_dir)) {
+                error_log("profile_setup: resume upload directory is not writable: {$upload_dir}");
+                $error_message .= "The server's resume upload folder is not writable. Please contact support. ";
+            } else {
+                $file_name = $_FILES['resume']['name'];
+                $file_tmp = $_FILES['resume']['tmp_name'];
+                $file_ext = strtolower(pathinfo($file_name, PATHINFO_EXTENSION));
+                $allowed_ext = ['pdf', 'doc', 'docx'];
+
+                if (in_array($file_ext, $allowed_ext)) {
+                    $new_file_name = 'resume_user_' . $user_id . '_' . time() . '.' . $file_ext;
+                    $destination = $upload_dir . $new_file_name;
+
+                    if (move_uploaded_file($file_tmp, $destination)) {
+                        $cv_path = $destination;
+                    } else {
+                        error_log("profile_setup: move_uploaded_file() failed for {$file_tmp} -> {$destination}");
+                        $error_message .= "Failed to save the uploaded resume. ";
+                    }
+                } else {
+                    $error_message .= "Invalid resume format. Please upload PDF, DOC, or DOCX. ";
+                }
+            }
         }
     }
 
-    // Only proceed to save to DB if there wasn't a file upload error
     if (empty($error_message)) {
         $check_stmt = $conn->prepare("SELECT user_id FROM jobseeker_profiles WHERE user_id = ?");
         $check_stmt->bind_param("i", $user_id);
@@ -132,106 +158,23 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profile Setup - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/jobseeker_style.css">
-    <style>
-        .help-text { font-size: 0.85rem; color: #64748b; margin-top: -5px; margin-bottom: 10px; display: block; }
-
-        /* TAG INPUT STYLES */
-        .tag-input-wrapper {
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            padding: 8px;
-            background-color: #f8fafc;
-            position: relative;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            align-items: center;
-        }
-
-        .tag-box {
-            background-color: var(--jobseeker-primary, #008080);
-            color: white;
-            padding: 5px 12px;
-            border-radius: 20px;
-            font-size: 0.85rem;
-            font-weight: bold;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            animation: fadeIn 0.2s ease-in-out;
-        }
-
-        .tag-box .remove-tag {
-            cursor: pointer;
-            font-weight: bold;
-            color: #cbd5e1;
-            transition: color 0.2s;
-        }
-
-        .tag-box .remove-tag:hover {
-            color: #f87171;
-        }
-
-        .tag-input-field {
-            border: none;
-            background: transparent;
-            outline: none;
-            flex-grow: 1;
-            min-width: 150px;
-            font-size: 1rem;
-            padding: 5px;
-        }
-
-        /* SUGGESTIONS DROPDOWN */
-        .suggestions-list {
-            position: absolute;
-            top: 100%;
-            left: 0;
-            right: 0;
-            background: white;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            max-height: 200px;
-            overflow-y: auto;
-            z-index: 1000;
-            display: none;
-        }
-
-        .suggestion-item {
-            padding: 10px 15px;
-            cursor: pointer;
-            font-size: 0.9rem;
-            border-bottom: 1px solid #f1f5f9;
-        }
-
-        .suggestion-item:hover {
-            background-color: #f1f5f9;
-            color: var(--jobseeker-primary, #008080);
-            font-weight: bold;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: scale(0.9); }
-            to { opacity: 1; transform: scale(1); }
-        }
-    </style>
 </head>
-<body>
+<body class="jobseeker-body-bg">
 
     <?php include 'jobseeker_navbar.php'; ?>
 
     <div class="dashboard-wrapper">
         <div class="profile-container">
             
-            <div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 15px; margin-bottom: 25px; border-bottom: 1px solid #e2e8f0; padding-bottom: 15px;">
-                <div style="flex: 1;">
-                    <h2 style="margin: 0 0 8px 0; color: #1e293b;">Build Your Digital Resume</h2>
-                    <p style="margin: 0; color: #64748b; font-size: 0.95rem;">Make a strong impression on employers and ensure accurate job matches through your Career Compass.</p>
+            <div class="profile-header-row">
+                <div>
+                    <h2>Build Your Digital Resume</h2>
+                    <p>Make a strong impression on employers and ensure accurate job matches through your Career Compass.</p>
                 </div>
                 <div>
-                    <a href="career_compass.php" style="background-color: transparent; color: #008080; border: 2px solid #008080; text-decoration: none; padding: 8px 16px; border-radius: 6px; display: inline-block; font-weight: bold; transition: all 0.2s ease;">
-                        🧭 View Career Compass
+                    <a href="career_compass.php" class="btn-secondary">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="14.5 9.5 12.8 12.8 9.5 14.5 11.2 11.2 14.5 9.5"/></svg>
+                        View Career Compass
                     </a>
                 </div>
             </div>
@@ -252,7 +195,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         $display_pic = !empty($profile['profile_picture']) ? htmlspecialchars($profile['profile_picture']) : $default_avatar;
                     ?>
                     <img src="<?php echo $display_pic; ?>" alt="Profile Picture" class="avatar-preview" id="avatarPreview">
-                    <label for="profile_picture" class="btn-upload-avatar">Choose Profile Photo</label>
+                    <label for="profile_picture" class="btn-upload-avatar">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        Choose Profile Photo
+                    </label>
                     <input type="file" name="profile_picture" id="profile_picture" accept="image/jpeg, image/png, image/gif" style="display: none;" onchange="previewImage(event)">
                 </div>
 
@@ -268,7 +214,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <div class="form-group">
                     <label>Preferred Industry *</label>
                     <span class="help-text">We will send you an email alert when employers post jobs in this industry.</span>
-                    <select name="preferred_industry" class="form-control" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; width: 100%;" required>
+                    <select name="preferred_industry" class="form-control" required>
                         <option value="">Select your primary industry...</option>
                         <option value="IT & Software" <?= (isset($profile['preferred_industry']) && $profile['preferred_industry'] == 'IT & Software') ? 'selected' : '' ?>>IT & Software</option>
                         <option value="Healthcare" <?= (isset($profile['preferred_industry']) && $profile['preferred_industry'] == 'Healthcare') ? 'selected' : '' ?>>Healthcare</option>
@@ -320,12 +266,21 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                 <h3 class="section-title">Resume / CV Document</h3>
                 <div class="form-group file-upload-box">
-                    <label>Upload your Resume (PDF, DOC, or DOCX)</label>
-                    <input type="file" name="resume" class="form-control-file" accept=".pdf,.doc,.docx">
+                    <span class="icon file-upload-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+                    <div class="file-upload-title">Upload your Resume</div>
+                    <div class="file-upload-hint">PDF, DOC, or DOCX</div>
+                    <span class="btn-choose-file">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        Choose File
+                    </span>
+                    <input type="file" name="resume" accept=".pdf,.doc,.docx">
                     
                     <?php if (!empty($profile['cv_path'])): ?>
                         <div class="current-file-link">
-                            <strong>Current File:</strong> <a href="<?php echo htmlspecialchars($profile['cv_path']); ?>" target="_blank">View Uploaded Resume</a>
+                            <strong>Current File:</strong> <a href="<?php echo htmlspecialchars($profile['cv_path']); ?>" target="_blank">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                View Uploaded Resume
+                            </a>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -336,7 +291,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     </div>
 
     <script>
-        // Image Preview
         function previewImage(event) {
             var reader = new FileReader();
             reader.onload = function() {
@@ -348,7 +302,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             }
         }
 
-        // 1. MASSIVE SKILL DICTIONARY
         const skillDictionary = [
             "PHP", "MySQL", "JavaScript", "HTML5", "CSS3", "Laravel", "React.js", "Node.js", 
             "Python", "Java", "C++", "C#", "Git/GitHub", "WordPress", "Bootstrap", "Tailwind CSS",
@@ -362,7 +315,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             "Leadership", "Teamwork", "Problem Solving", "Time Management", "Public Speaking", "Bilingual"
         ];
 
-        // 2. MASSIVE CERTIFICATION DICTIONARY
         const certDictionary = [
             "TESDA NC II Computer Systems Servicing", "TESDA NC II Bookkeeping", 
             "TESDA NC II Shielded Metal Arc Welding (SMAW)", "TESDA NC II Food and Beverage Services",
@@ -377,20 +329,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             "Lean Six Sigma Yellow Belt", "Lean Six Sigma Green Belt", "Certified ScrumMaster (CSM)"
         ];
 
-        // THE FIX: Create a global object to hold separate delete functions!
         window.tagRemovers = {};
 
-        // 3. TAG ENGINE LOGIC
         function setupTagInput(inputId, containerId, hiddenId, suggestionsId, dictionary) {
             const inputField = document.getElementById(inputId);
             const container = document.getElementById(containerId);
             const hiddenInput = document.getElementById(hiddenId);
             const suggestionsBox = document.getElementById(suggestionsId);
             
-            // Load existing tags from DB
             let tags = hiddenInput.value.split(',').map(tag => tag.trim()).filter(tag => tag !== "");
             
-            // Register a unique delete function just for this specific input
             window.tagRemovers[inputId] = function(index) {
                 tags.splice(index, 1);
                 renderTags();
@@ -407,12 +355,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     `;
                     container.appendChild(tagEl);
                 });
-                hiddenInput.value = tags.join(', '); // Sync hidden field
+                hiddenInput.value = tags.join(', ');
             }
 
             function addTag(tagText) {
                 tagText = tagText.trim();
-                // Prevent empty or exact duplicates
                 if (tagText.length > 0 && !tags.includes(tagText)) {
                     tags.push(tagText);
                     renderTags();
@@ -421,7 +368,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 suggestionsBox.style.display = 'none';
             }
 
-            // Suggestions Dropdown Logic
             inputField.addEventListener('input', function() {
                 const val = this.value.toLowerCase();
                 suggestionsBox.innerHTML = '';
@@ -447,7 +393,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 }
             });
 
-            // Prevent form submit on Enter, add tag instead
             inputField.addEventListener('keydown', function(e) {
                 if (e.key === 'Enter' || e.key === ',') {
                     e.preventDefault(); 
@@ -455,22 +400,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 }
             });
 
-            // Click outside to close suggestions
             document.addEventListener('click', function(e) {
                 if (e.target !== inputField) {
                     suggestionsBox.style.display = 'none';
                 }
             });
 
-            // Initial render on load
             renderTags();
         }
 
-        // Initialize both Tag Inputs
         setupTagInput('skills-input', 'skills-container', 'skills-hidden', 'skills-suggestions', skillDictionary);
         setupTagInput('certs-input', 'certs-container', 'certs-hidden', 'certs-suggestions', certDictionary);
-
     </script>
-    <script src="../assets/js/navbar.js"></script>
+    <script src="../assets/js/jobseeker_sidebar.js"></script>
 </body>
 </html>

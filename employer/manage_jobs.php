@@ -87,70 +87,9 @@ $stmt->close();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manage Jobs - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/style.css">
-    <style>
-        .capacity-tracker {
-            background-color: #f1f5f9;
-            padding: 8px 15px;
-            border-radius: 6px;
-            font-size: 14px;
-            color: #334155;
-            font-weight: bold;
-            margin-right: 15px;
-            border: 1px solid #cbd5e1;
-        }
-        .capacity-warning {
-            background-color: #fef2f2;
-            color: #ef4444;
-            border-color: #fecaca;
-        }
-        .btn-disabled {
-            background-color: #94a3b8 !important;
-            cursor: not-allowed;
-            pointer-events: none;
-        }
-        .badge-active {
-            background-color: #dcfce3;
-            color: #16a34a;
-            padding: 5px 10px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: bold;
-        }
-        .badge-archived {
-            background-color: #f1f5f9;
-            color: #64748b;
-            padding: 5px 10px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: bold;
-        }
-        .row-archived {
-            opacity: 0.75;
-            background-color: #f8fafc;
-        }
-        .btn-toggle-archive {
-            background-color: #f59e0b; /* Amber */
-            color: white;
-            border: none;
-            padding: 5px 10px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 12px;
-            font-weight: bold;
-        }
-        .btn-toggle-unarchive {
-            background-color: #10b981; /* Emerald */
-            color: white;
-            border: none;
-            padding: 5px 10px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 12px;
-            font-weight: bold;
-        }
-    </style>
+    <link rel="stylesheet" href="../assets/css/employer_style.css">
 </head>
-<body style="align-items: flex-start;" class="employer-body-bg">
+<body class="employer-body-bg">
 
     <?php include 'employer_navbar.php'; ?>
 
@@ -232,6 +171,6 @@ $stmt->close();
         <?php endif; ?>
     </div>
     
-    <script src="../assets/js/navbar.js"></script>
+    <script src="../assets/js/employer_sidebar.js"></script>
 </body>
 </html>

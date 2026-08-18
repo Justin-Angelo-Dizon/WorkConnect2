@@ -74,6 +74,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <body class="jobseeker-auth-body">
 
     <div class="auth-wrapper">
+        <div class="auth-brand">
+            <span class="brand-mark">W</span>
+            <span class="brand-text">WorkConnect</span>
+        </div>
         <div class="auth-card">
             <div class="auth-header">
                 <h2>Welcome Back</h2>

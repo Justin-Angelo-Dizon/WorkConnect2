@@ -45,10 +45,19 @@ $stmt->close();
 
 // 2. THE GEMINI API INTEGRATION
 function getAICareerTrajectory($skills, $edu, $certs) {
-    // API Key is now securely pulled from config.php (via .env)
     $apiKey = GEMINI_API_KEY;
-    
-    $url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" . $apiKey;
+
+    if (empty($apiKey)) {
+        error_log('Career Compass: GEMINI_API_KEY is not set in .env');
+        $GLOBALS['career_compass_debug'] = 'GEMINI_API_KEY is missing from your .env file.';
+        return false;
+    }
+
+    // NOTE: 'gemini-3.6-flash' is not a valid/published Gemini model id, which is what was
+    // causing every request to fail. The README and original integration both target the
+    // Gemini 2.5 Flash model, so that's restored here.
+    $model = 'gemini-2.5-flash';
+    $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
 
     $prompt = "You are an expert career counselor specializing in the local job market of Valenzuela City, Philippines (an industrial, manufacturing, logistics, and growing IT commercial hub). 
                Based on this Education: '$edu', Skills: '$skills', and Certifications/Licenses: '$certs', provide a realistic 5-year career path. 
@@ -68,30 +77,75 @@ function getAICareerTrajectory($skills, $edu, $certs) {
         ]
     ];
 
-    $ch = curl_init($url);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
-    curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); 
+    // Limited retry strategy for HTTP 429 (rate limit / quota).
+    // Max 2 attempts total (1 retry), with a short backoff. This intentionally
+    // does NOT loop forever and does NOT retry on non-429 errors.
+    $max_attempts = 2;
+    $response = false;
+    $curl_error = '';
+    $http_code = 0;
 
-    $response = curl_exec($ch);
-    $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
+    for ($attempt = 1; $attempt <= $max_attempts; $attempt++) {
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'Content-Type: application/json',
+            'x-goog-api-key: ' . $apiKey,
+        ]);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 30);
 
-    if ($http_code == 200 && $response) {
-        $result_data = json_decode($response, true);
-        if (isset($result_data['candidates'][0]['content']['parts'][0]['text'])) {
-            $ai_json_text = $result_data['candidates'][0]['content']['parts'][0]['text'];
-            $parsed_json = json_decode($ai_json_text, true);
-            
-            if (is_array($parsed_json)) {
-                return $parsed_json;
-            }
+        $response = curl_exec($ch);
+        $curl_error = curl_error($ch);
+        $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($response !== false && $http_code === 429 && $attempt < $max_attempts) {
+            error_log("Career Compass: Gemini API HTTP 429 on attempt {$attempt}, retrying once after backoff.");
+            usleep(800000); // 0.8s backoff, single retry only
+            continue;
         }
+        break;
     }
 
-    return false; 
+    if ($response === false) {
+        error_log('Career Compass: Gemini cURL error: ' . $curl_error);
+        $GLOBALS['career_compass_debug'] = 'cURL error: ' . $curl_error;
+        return false;
+    }
+
+    if ($http_code === 429) {
+        error_log("Career Compass: Gemini API still rate-limited (HTTP 429) after retry: {$response}");
+        $GLOBALS['career_compass_debug'] = 'Gemini API rate limit/quota exceeded (HTTP 429) after 1 retry. Please try again in a moment, or check your Gemini API usage/plan limits.';
+        return false;
+    }
+
+    if ($http_code !== 200) {
+        error_log("Career Compass: Gemini API returned HTTP {$http_code}: {$response}");
+        $GLOBALS['career_compass_debug'] = "Gemini API returned HTTP {$http_code}. See PHP error log for the full response.";
+        return false;
+    }
+
+    $decoded_response = json_decode($response, true);
+    $model_text = $decoded_response['candidates'][0]['content']['parts'][0]['text'] ?? null;
+
+    if (!is_string($model_text)) {
+        error_log('Career Compass: unexpected Gemini response shape: ' . $response);
+        $GLOBALS['career_compass_debug'] = 'Gemini response did not contain the expected candidates[0].content.parts[0].text field.';
+        return false;
+    }
+
+    $trajectory = json_decode($model_text, true);
+
+    if (json_last_error() !== JSON_ERROR_NONE || !is_array($trajectory)) {
+        error_log('Career Compass: could not parse JSON returned by the model: ' . $model_text);
+        $GLOBALS['career_compass_debug'] = 'Could not parse the JSON career trajectory returned by the model.';
+        return false;
+    }
+
+    return $trajectory;
 }
 
 // 3. GENERATE TRAJECTORY ONLY IF PROFILE EXISTS AND IS SUFFICIENT
@@ -113,134 +167,121 @@ if ($profile_is_setup && !$insufficient_info) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Career Compass - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/jobseeker_style.css">
-    <style>
-        .role-card {
-            background-color: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 20px;
-            margin-bottom: 15px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
-            transition: transform 0.2s;
-        }
-        .role-card:hover {
-            transform: translateY(-2px);
-            border-color: #cbd5e1;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-        }
-        .role-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 10px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #e2e8f0;
-        }
-        .role-title {
-            margin: 0;
-            color: #0f172a;
-            font-size: 1.25rem;
-        }
-        
-        /* THE FIX: Button is now directly tied to your global theme variable! */
-        .btn-view-job {
-            background-color: var(--jobseeker-primary, #008080);
-            color: white;
-            text-decoration: none;
-            padding: 8px 16px;
-            border-radius: 6px;
-            font-size: 0.85rem;
-            font-weight: bold;
-            transition: all 0.3s ease;
-            white-space: nowrap;
-            border: 1px solid transparent;
-        }
-        .btn-view-job:hover {
-            opacity: 0.9;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        }
-    </style>
 </head>
-<body>
+<body class="jobseeker-body-bg">
 
     <?php include 'jobseeker_navbar.php'; ?>
 
     <div class="dashboard-wrapper">
-        <div class="dashboard-header" style="text-align: center; margin-bottom: 40px;">
-            <h1 style="color: var(--jobseeker-primary);">AI Career Compass 🧭</h1>
-            <p>Your multi-path 5-year trajectory based on your skills, education, and certifications.</p>
+        <div class="compass-hero">
+            <span class="compass-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                </svg>
+            </span>
+            <div class="compass-hero-text">
+                <h1>AI Career Compass</h1>
+                <p>Your multi-path 5-year trajectory based on your skills, education, and certifications.</p>
+            </div>
         </div>
 
         <div class="compass-container">
             
             <?php if (!$profile_is_setup && !$insufficient_info): ?>
-                <div style="text-align: center; padding: 40px; background-color: #FFFBEB; border: 1px solid #FEF08A; border-radius: 8px;">
-                    <h2 style="color: #B45309; margin-bottom: 10px;">⚠️ Profile Not Setup</h2>
-                    <p style="color: #92400E; margin-bottom: 20px;">You need to input your education and skills before the AI can generate your career compass.</p>
-                    <a href="profile_setup.php" class="btn-jobseeker" style="display: inline-block; width: auto; padding: 12px 24px;">Setup Profile Now</a>
+                <div class="compass-status-card warning">
+                    <h2>Profile Not Setup</h2>
+                    <p>You need to input your education and skills before the AI can generate your career compass.</p>
+                    <a href="profile_setup.php" class="btn-jobseeker">Setup Profile Now</a>
                 </div>
 
             <?php elseif ($insufficient_info): ?>
-                <div style="text-align: center; padding: 40px; background-color: #FFFBEB; border: 1px solid #FEF08A; border-radius: 8px;">
-                    <h2 style="color: #B45309; margin-bottom: 10px;">⚠️ Insufficient Information Provided</h2>
-                    <p style="color: #92400E; margin-bottom: 20px;">Your entered Education or Skills are too short for the AI to analyze effectively. Please enter sufficient, descriptive details about your background to generate an accurate career roadmap.</p>
-                    <a href="profile_setup.php" class="btn-jobseeker" style="display: inline-block; width: auto; padding: 12px 24px;">Update Profile Details</a>
+                <div class="compass-status-card warning">
+                    <h2>Insufficient Information Provided</h2>
+                    <p>Your entered Education or Skills are too short for the AI to analyze effectively. Please enter sufficient, descriptive details about your background to generate an accurate career roadmap.</p>
+                    <a href="profile_setup.php" class="btn-jobseeker">Update Profile Details</a>
                 </div>
 
             <?php elseif ($api_failed): ?>
-                <div style="text-align: center; padding: 40px; background-color: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px;">
-                    <h2 style="color: #B91C1C; margin-bottom: 10px;">❌ API Connection Failed</h2>
-                    <p style="color: #991B1B;">We could not reach the Gemini AI service. Please verify your API key or check your internet connection and try again.</p>
+                <div class="compass-status-card error">
+                    <h2>API Connection Failed</h2>
+                    <p>We could not reach the Gemini AI service. Please try again in a moment.</p>
+                    <?php if (defined('APP_ENV') && APP_ENV === 'development' && !empty($GLOBALS['career_compass_debug'])): ?>
+                        <p class="dev-diagnostics">
+                            <strong>Dev diagnostics:</strong> <?php echo htmlspecialchars($GLOBALS['career_compass_debug']); ?><br>
+                            Full details are also written to your PHP error log.
+                        </p>
+                    <?php endif; ?>
                 </div>
 
             <?php else: ?>
+                <!-- Profile Baseline Card -->
                 <div class="current-profile-summary">
-                    <h3>Profile Baseline Analyzed by AI:</h3>
-                    <p><strong>Education:</strong> <?php echo htmlspecialchars($user_edu); ?></p>
-                    <p><strong>Active Skills:</strong> <?php echo htmlspecialchars($user_skills); ?></p>
-                    <p><strong>Certifications:</strong> <?php echo !empty($user_certs) ? htmlspecialchars($user_certs) : '<span style="color:#94a3b8; font-style:italic;">None provided</span>'; ?></p>
+                    <h3>Profile Baseline Analyzed by AI</h3>
+                    <div class="baseline-grid">
+                        <div class="baseline-field">
+                            <span class="baseline-field-label">Education</span>
+                            <span class="baseline-field-value"><?php echo htmlspecialchars($user_edu); ?></span>
+                        </div>
+                        <div class="baseline-field">
+                            <span class="baseline-field-label">Active Skills</span>
+                            <span class="baseline-field-value"><?php echo htmlspecialchars($user_skills); ?></span>
+                        </div>
+                        <div class="baseline-field">
+                            <span class="baseline-field-label">Certifications</span>
+                            <span class="baseline-field-value"><?php echo !empty($user_certs) ? htmlspecialchars($user_certs) : '<span style="color:var(--cc-text-muted); font-style:italic;">None provided</span>'; ?></span>
+                        </div>
+                    </div>
                 </div>
 
+                <!-- Straight Vertical Timeline -->
                 <div class="timeline">
                     <?php foreach ($trajectory_timeline as $phase): ?>
                         <div class="timeline-item">
-                            <div class="timeline-dot" style="background-color: var(--jobseeker-primary, #008080); border-color: #cbd5e1;"></div>
-                            <div class="timeline-content" style="background: transparent; border: none; box-shadow: none; padding: 0;">
-                                
-                                <h2 class="timeline-year" style="color: var(--jobseeker-primary, #008080); font-size: 1.8rem; margin-bottom: 20px; padding-left: 5px; border-bottom: 3px solid var(--jobseeker-primary, #008080); display: inline-block;"><?php echo htmlspecialchars($phase['year']); ?></h2>
-                                
+                            <div class="timeline-dot"></div>
+                            <span class="timeline-year"><?php echo htmlspecialchars($phase['year']); ?></span>
+                            
+                            <div class="timeline-content">
                                 <?php if (isset($phase['roles']) && is_array($phase['roles'])): ?>
                                     <?php foreach ($phase['roles'] as $role): ?>
                                         <div class="role-card">
                                             <div class="role-header">
-                                                <h3 class="role-title"><?php echo htmlspecialchars($role['title']); ?></h3>
+                                                <div class="role-title-area">
+                                                    <div class="role-icon-box">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                                                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                                                        </svg>
+                                                    </div>
+                                                    <div>
+                                                        <h3 class="role-title"><?php echo htmlspecialchars($role['title']); ?></h3>
+                                                        <p class="timeline-focus"><?php echo htmlspecialchars($role['focus']); ?></p>
+                                                    </div>
+                                                </div>
                                                 
                                                 <a href="job_catalog.php?search=<?php echo urlencode($role['title']); ?>" class="btn-view-job">
-                                                    🔍 View Local Jobs
+                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                                        <circle cx="11" cy="11" r="7"/>
+                                                        <path d="m21 21-4.3-4.3"/>
+                                                    </svg>
+                                                    View Local Jobs
                                                 </a>
                                             </div>
                                             
-                                            <p class="timeline-focus" style="margin-top: 0; color: #475569; line-height: 1.5;"><?php echo htmlspecialchars($role['focus']); ?></p>
-                                            
-                                            <div class="skills-to-learn" style="margin-top: 15px;">
-                                                <strong style="color: #334155; font-size: 0.9rem;">Recommended Skills to Learn:</strong>
-                                                <div class="skill-tags" style="margin-top: 8px;">
+                                            <div class="skills-to-learn">
+                                                <strong>Recommended Skills to Learn:</strong>
+                                                <div class="skill-tags">
                                                     <?php 
                                                     $skills_list = is_array($role['skills_to_learn']) ? $role['skills_to_learn'] : explode(',', $role['skills_to_learn']);
                                                     foreach ($skills_list as $skill): ?>
-                                                        <span class="skill-badge" style="background-color: #e2e8f0; color: #334155; border: 1px solid #cbd5e1;"><?php echo htmlspecialchars(trim($skill)); ?></span>
+                                                        <span class="skill-badge"><?php echo htmlspecialchars(trim($skill)); ?></span>
                                                     <?php endforeach; ?>
                                                 </div>
                                             </div>
                                         </div>
                                     <?php endforeach; ?>
                                 <?php else: ?>
-                                    <p style="color: #ef4444;">Error: AI did not return role arrays properly.</p>
+                                    <p style="color: var(--cc-navy);">Error: AI did not return role arrays properly.</p>
                                 <?php endif; ?>
-
                             </div>
                         </div>
                     <?php endforeach; ?>
@@ -250,6 +291,6 @@ if ($profile_is_setup && !$insufficient_info) {
         </div>
     </div>
 
-    <script src="../assets/js/navbar.js"></script>
+    <script src="../assets/js/jobseeker_sidebar.js"></script>
 </body>
 </html>

@@ -42,14 +42,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             // 3. SEND THE EMAIL FIRST
             $subject = "Verify your WorkConnect Account";
             $htmlBody = "
-                <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 10px;'>
-                    <h2 style='color: #0d9488; text-align: center;'>Welcome to WorkConnect!</h2>
-                    <p style='color: #334155; font-size: 16px;'>Hi $first_name,</p>
-                    <p style='color: #334155; font-size: 16px;'>Thank you for registering. To complete your account setup, please use the verification code below:</p>
-                    <div style='background-color: #f1f5f9; padding: 15px; text-align: center; border-radius: 8px; margin: 25px 0;'>
-                        <h1 style='color: #0f172a; letter-spacing: 5px; margin: 0;'>$otp_code</h1>
+                <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #E0E0E0; border-radius: 10px;'>
+                    <h2 style='color: #00BFA6; text-align: center;'>Welcome to WorkConnect!</h2>
+                    <p style='color: #1F3348; font-size: 16px;'>Hi $first_name,</p>
+                    <p style='color: #1F3348; font-size: 16px;'>Thank you for registering. To complete your account setup, please use the verification code below:</p>
+                    <div style='background-color: #EDF0F2; padding: 15px; text-align: center; border-radius: 8px; margin: 25px 0;'>
+                        <h1 style='color: #0D1B2A; letter-spacing: 5px; margin: 0;'>$otp_code</h1>
                     </div>
-                    <p style='color: #64748b; font-size: 14px; text-align: center;'>This code will expire in 15 minutes.</p>
+                    <p style='color: #5C6B7A; font-size: 14px; text-align: center;'>This code will expire in 15 minutes.</p>
                 </div>
             ";
 
@@ -91,6 +91,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <body class="jobseeker-auth-body">
 
     <div class="auth-wrapper">
+        <div class="auth-brand">
+            <span class="brand-mark">W</span>
+            <span class="brand-text">WorkConnect</span>
+        </div>
         <div class="auth-card">
             <div class="auth-header">
                 <h2>Join WorkConnect</h2>

@@ -78,28 +78,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Verify Account - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/jobseeker_style.css">
-    <style>
-        .otp-input {
-            text-align: center;
-            font-size: 1.5rem;
-            letter-spacing: 8px;
-            font-weight: bold;
-        }
-        .instruction-text {
-            color: #475569;
-            text-align: center;
-            margin-bottom: 20px;
-            line-height: 1.5;
-        }
-        .email-highlight {
-            font-weight: bold;
-            color: #0d9488;
-        }
-    </style>
 </head>
 <body class="jobseeker-auth-body">
 
     <div class="auth-wrapper">
+        <div class="auth-brand">
+            <span class="brand-mark">W</span>
+            <span class="brand-text">WorkConnect</span>
+        </div>
         <div class="auth-card">
             <div class="auth-header">
                 <h2>Email Verification</h2>

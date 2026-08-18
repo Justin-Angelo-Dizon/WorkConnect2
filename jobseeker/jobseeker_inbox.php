@@ -112,15 +112,15 @@ if ($active_chat_user_id > 0) {
     <?php include 'jobseeker_navbar.php'; ?>
 
     <div class="dashboard-wrapper">
-        <div class="dashboard-header" style="margin-bottom: 20px;">
-            <h1 style="color: var(--jobseeker-primary, #0d9488);">Messages</h1>
-            <p>Communicate directly with employers regarding your applications.</p>
+        <div class="dashboard-header">
+            <h1 class="page-title">Messages</h1>
+            <p class="page-subtitle">Communicate directly with employers regarding your applications.</p>
         </div>
 
         <div class="inbox-container">
             
             <div class="inbox-sidebar">
-                <div class="chat-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="chat-header">
                     <span>Companies</span>
                 </div>
                 
@@ -142,7 +142,7 @@ if ($active_chat_user_id > 0) {
                             <a href="jobseeker_inbox.php?chat_with=<?= $contact['employer_id'] ?>" 
                                class="contact-item <?= ($active_chat_user_id == $contact['employer_id']) ? 'active-contact' : '' ?>">
                                 
-                                <div style="display: flex; align-items: center; gap: 12px;">
+                                <div class="contact-item-main">
                                     <img src="<?= htmlspecialchars($logo_src) ?>" alt="Logo" class="inbox-sidebar-logo">
                                     <div class="contact-name"><?= htmlspecialchars($contact['company_name']) ?></div>
                                 </div>
@@ -160,11 +160,13 @@ if ($active_chat_user_id > 0) {
             </div>
 
             <div class="inbox-main">
-                <div class="chat-header-main" style="display: flex; align-items: center; gap: 12px;">
-                    <?php if ($active_chat_user_id > 0): ?>
-                        <img src="<?= htmlspecialchars($chat_user_logo) ?>" alt="Company Logo" class="inbox-header-logo">
-                    <?php endif; ?>
-                    <span><?= htmlspecialchars($chat_user_name) ?></span>
+                <div class="chat-header-main">
+                    <div class="chat-header-main-inner">
+                        <?php if ($active_chat_user_id > 0): ?>
+                            <img src="<?= htmlspecialchars($chat_user_logo) ?>" alt="Company Logo" class="inbox-header-logo">
+                        <?php endif; ?>
+                        <span><?= htmlspecialchars($chat_user_name) ?></span>
+                    </div>
                 </div>
                 
                 <div class="chat-history" id="chatBox">
@@ -202,7 +204,7 @@ if ($active_chat_user_id > 0) {
         </div>
     </div>
 
-    <script src="../assets/js/navbar.js"></script>
+    <script src="../assets/js/jobseeker_sidebar.js"></script>
     <script>
         var chatBox = document.getElementById('chatBox');
         if (chatBox) {

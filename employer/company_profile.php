@@ -103,6 +103,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Company Profile - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/employer_style.css">
 </head>
 <body class="employer-body-bg">
 
@@ -116,8 +117,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <img src="<?= htmlspecialchars($profile['logo_path']) ?>" alt="Company Logo" style="max-width: 150px; border-radius: 8px; margin-bottom: 15px;">
                 <?php endif; ?>
 
-                <h2 style="color: #1e3a8a; margin-bottom: 5px;">Company Profile</h2>
-                <p style="color: #64748b;">Update your details so jobseekers know who they are applying to.</p>
+                <h2>Company Profile</h2>
+                <p>Update your details so jobseekers know who they are applying to.</p>
             </div>
 
             <?php if(!empty($error_message)): ?>
@@ -163,6 +164,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         </div>
     </div>
     
-    <script src="../assets/js/navbar.js"></script>
+    <script src="../assets/js/employer_sidebar.js"></script>
 </body>
 </html>

@@ -146,7 +146,8 @@ if (isset($_SESSION['flash_message'])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Applicant Details - WorkConnect</title>
-    <link rel="stylesheet" href="../assets/css/style.css"> 
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/employer_style.css"> 
     <style>
         .employment-badge {
             display: inline-block;
@@ -246,6 +247,6 @@ if (isset($_SESSION['flash_message'])) {
         </div>
     </div>
     
-    <script src="../assets/js/navbar.js"></script>
+    <script src="../assets/js/employer_sidebar.js"></script>
 </body>
 </html>

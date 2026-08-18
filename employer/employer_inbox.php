@@ -191,7 +191,7 @@ if ($active_chat_user_id > 0) {
         </div>
     </div>
 
-    <script src="../assets/js/navbar.js"></script>
+    <script src="../assets/js/employer_sidebar.js"></script>
     
     <script>
         // Auto-scroll to bottom of chat on page load

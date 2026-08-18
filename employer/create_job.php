@@ -133,26 +133,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && !$limit_reached) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create a Job - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/style.css">
-    <style>
-        .limit-counter {
-            font-size: 0.9rem;
-            color: #64748b;
-            background-color: #f1f5f9;
-            padding: 5px 10px;
-            border-radius: 5px;
-            display: inline-block;
-            margin-top: 10px;
-        }
-        .limit-warning {
-            color: #ef4444;
-            font-weight: bold;
-            background-color: #fef2f2;
-        }
-        .form-locked {
-            opacity: 0.6;
-            pointer-events: none;
-        }
-    </style>
+    <link rel="stylesheet" href="../assets/css/employer_style.css">
 </head>
 <body class="employer-body-bg">
 
@@ -248,6 +229,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && !$limit_reached) {
         </div>
     </div>
     
-    <script src="../assets/js/navbar.js"></script>
+    <script src="../assets/js/employer_sidebar.js"></script>
 </body>
 </html>

@@ -107,7 +107,7 @@ CREATE TABLE `applications` (
   `application_resume_path` VARCHAR(255) COMMENT 'Application-specific resume path',
   `status` VARCHAR(50) NOT NULL DEFAULT 'Pending' COMMENT 'Pending, Under Review, Shortlisted, Hired, Rejected, Resigned',
   `applied_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Application date',
-  
+  s
   FOREIGN KEY (`job_id`) REFERENCES `jobs`(`id`) ON DELETE CASCADE,
   FOREIGN KEY (`jobseeker_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
   UNIQUE KEY `unique_application` (`jobseeker_id`, `job_id`),

@@ -79,8 +79,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Submit a Report - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/employer_style.css">
 </head>
-<body style="align-items: flex-start; background-color: #f8fafc;">
+<body class="employer-body-bg">
 
 <?php include 'employer_navbar.php'; ?>
 
@@ -168,6 +169,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         // Run on page load to set the initial state correctly
         window.onload = toggleEntityField;
     </script>
- <script src="../assets/js/navbar.js"></script>
+ <script src="../assets/js/employer_sidebar.js"></script>
 </body>
 </html>
