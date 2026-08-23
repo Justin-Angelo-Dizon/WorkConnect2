@@ -64,31 +64,6 @@ $stmt->close();
     <title>Message Audit Log - WorkConnect Admin</title>
     <link rel="stylesheet" href="../assets/css/admin_style.css">
     <style>
-        /* THE FINAL LAYOUT FIX */
-        body {
-            background-color: #f1f5f9;
-            margin: 0;
-            padding: 0;
-            font-family: Arial, sans-serif;
-            display: flex; /* Put them side-by-side */
-            min-height: 100vh;
-            align-items: flex-start; /* Prevents stretching weirdness */
-        }
-        
-        /* Force the sidebar to NEVER shrink and stay exactly 250px */
-        .admin-sidebar {
-            flex-shrink: 0 !important; 
-            width: 250px !important;
-        }
-
-        .dashboard-wrapper {
-            flex-grow: 1; /* Take up the rest of the screen smoothly */
-            padding: 40px;
-            box-sizing: border-box;
-            width: calc(100% - 250px); /* Prevent pushing the screen wide */
-            margin-left: 0; /* Reset margin since flex handles alignment */
-        }
-
         .audit-table {
             width: 100%;
             border-collapse: collapse;
@@ -130,6 +105,7 @@ $stmt->close();
         }
         .badge-employer { background-color: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
         .badge-jobseeker { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        
         .search-container {
             display: flex;
             justify-content: space-between;
@@ -153,6 +129,7 @@ $stmt->close();
             font-weight: bold;
         }
         .btn-search:hover { background-color: #1e293b; }
+        
         .message-content {
             max-width: 350px;
             word-wrap: break-word;
@@ -168,19 +145,24 @@ $stmt->close();
 </head>
 <body>
 
+<div class="admin-layout">
+    
     <!-- Admin Sidebar -->
     <?php include 'admin_sidebar.php'; ?>
 
-    <div class="dashboard-wrapper">
+    <div class="admin-main">
         
-        <div style="margin-bottom: 30px;">
-            <h1 style="color: #0f172a; margin-bottom: 5px;">Message Audit Log 🛡️</h1>
-            <p style="color: #64748b;">Monitor platform communications. You can now search by user email addresses as well!</p>
+        <div class="admin-topbar">
+            <h1>Message Audit Log 🛡️</h1>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <p style="color: #64748b;">Monitor platform communications. You can search by user email addresses, names, or message content.</p>
         </div>
 
         <form method="GET" action="admin_message_audit.php" class="search-container">
             <div style="display: flex; gap: 10px;">
-                <input type="text" name="search" class="search-box" placeholder="Search by name, company, email, or message..." value="<?php echo htmlspecialchars($search); ?>">
+                <input type="text" name="search" class="search-box" placeholder="Search logs..." value="<?php echo htmlspecialchars($search); ?>">
                 <button type="submit" class="btn-search">Search Logs</button>
                 <?php if (!empty($search)): ?>
                     <a href="admin_message_audit.php" style="padding: 10px 20px; background-color: #e2e8f0; color: #475569; text-decoration: none; border-radius: 6px; font-weight: bold; line-height: 20px;">Clear</a>
@@ -266,5 +248,6 @@ $stmt->close();
         <?php endif; ?>
 
     </div>
+</div>
 </body>
 </html>

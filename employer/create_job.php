@@ -34,7 +34,7 @@ if ($current_active_jobs >= $max_active_jobs) {
 // HANDLE FORM SUBMISSION (Only if limit is not reached)
 if ($_SERVER["REQUEST_METHOD"] == "POST" && !$limit_reached) {
     $title = trim($_POST['title']);
-    $category = trim($_POST['category']); // NEW: Capture the category
+    $category = trim($_POST['category']); // Captures the industry
     $location = trim($_POST['location']);
     $type = trim($_POST['type']);
     $salary = trim($_POST['salary']);
@@ -44,19 +44,19 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && !$limit_reached) {
     if (empty($title) || empty($category) || empty($location) || empty($type) || empty($description)) {
         $error_message = "Please fill in all required fields.";
     } else {
-        // NEW: Added 'category' to the INSERT statement
+        // SQL statement includes category
         $sql = "INSERT INTO jobs (employer_id, title, category, description, requirements, location, type, salary, is_archived) 
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)"; 
         
         $stmt = $conn->prepare($sql);
-        // NEW: 'isssssss' (8 parameters)
+        // 'isssssss' handles 1 integer and 7 strings
         $stmt->bind_param("isssssss", $employer_id, $title, $category, $description, $requirements, $location, $type, $salary);
 
         if ($stmt->execute()) {
             $success_message = "Job posted successfully! Matched jobseekers have been notified.";
             
             // --- THE SMART NOTIFICATION ENGINE (TARGETED EMAILS) ---
-            // Only select jobseekers whose preferred_industry matches the job's category
+            // Matches the job's category exactly to the jobseeker's preferred_industry
             $notif_query = "
                 SELECT u.first_name, u.email 
                 FROM users u 
@@ -175,16 +175,19 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && !$limit_reached) {
                         <input type="text" id="title" name="title" class="form-control" required value="<?= htmlspecialchars($_POST['title'] ?? '') ?>" placeholder="e.g. Senior PHP Developer" <?= $limit_reached ? 'disabled' : '' ?>>
                     </div>
 
+                    <!-- STANDARDIZED INDUSTRY CATEGORIES -->
                     <div class="form-group flex-1">
                         <label for="category" class="form-label">Category / Industry *</label>
                         <select id="category" name="category" class="form-control select-control" required <?= $limit_reached ? 'disabled' : '' ?>>
                             <option value="">Select Category</option>
-                            <option value="IT & Software" <?= (isset($_POST['category']) && $_POST['category'] == 'IT & Software') ? 'selected' : '' ?>>IT & Software</option>
+                            <option value="Manufacturing" <?= (isset($_POST['category']) && $_POST['category'] == 'Manufacturing') ? 'selected' : '' ?>>Manufacturing (Plastics & Metals)</option>
+                            <option value="Food Processing" <?= (isset($_POST['category']) && $_POST['category'] == 'Food Processing') ? 'selected' : '' ?>>Food Processing</option>
+                            <option value="Logistics" <?= (isset($_POST['category']) && $_POST['category'] == 'Logistics') ? 'selected' : '' ?>>Logistics & Warehousing</option>
+                            <option value="IT/BPO" <?= (isset($_POST['category']) && $_POST['category'] == 'IT/BPO') ? 'selected' : '' ?>>IT/BPO</option>
+                            <option value="Retail" <?= (isset($_POST['category']) && $_POST['category'] == 'Retail') ? 'selected' : '' ?>>Retail</option>
                             <option value="Healthcare" <?= (isset($_POST['category']) && $_POST['category'] == 'Healthcare') ? 'selected' : '' ?>>Healthcare</option>
                             <option value="Construction & Engineering" <?= (isset($_POST['category']) && $_POST['category'] == 'Construction & Engineering') ? 'selected' : '' ?>>Construction & Engineering</option>
                             <option value="Education" <?= (isset($_POST['category']) && $_POST['category'] == 'Education') ? 'selected' : '' ?>>Education</option>
-                            <option value="Retail & Sales" <?= (isset($_POST['category']) && $_POST['category'] == 'Retail & Sales') ? 'selected' : '' ?>>Retail & Sales</option>
-                            <option value="Manufacturing" <?= (isset($_POST['category']) && $_POST['category'] == 'Manufacturing') ? 'selected' : '' ?>>Manufacturing</option>
                             <option value="Other" <?= (isset($_POST['category']) && $_POST['category'] == 'Other') ? 'selected' : '' ?>>Other</option>
                         </select>
                     </div>

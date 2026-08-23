@@ -2,7 +2,7 @@
 // employer_register.php
 session_start();
 require '../includes/db_connect.php'; 
-require_once '../includes/mailer.php'; // Required for sending the OTP email
+require_once '../includes/mailer.php'; 
 
 $error_message = '';
 $success_message = '';
@@ -13,11 +13,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['verify_otp'])) {
     $entered_otp = trim($_POST['otp_code']);
     
     if (isset($_SESSION['employer_otp']) && $entered_otp == $_SESSION['employer_otp']) {
-        // OTP is correct! Grab the saved data and insert into DB
         $reg_data = $_SESSION['employer_reg_data'];
         
         $role = 'employer';
-        $is_verified = 0; // CRITICAL: Set to 0 so they cannot log in yet!
+        $is_verified = 0; 
 
         $conn->begin_transaction();
 
@@ -29,7 +28,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['verify_otp'])) {
             
             $user_id = $conn->insert_id; 
 
-            // Insert into the employer_profiles table with document paths
+            // Insert into the employer_profiles table (Industry Removed)
             $stmt2 = $conn->prepare("INSERT INTO employer_profiles (user_id, company_name, dti_sec_doc, mayors_permit_doc, bir_doc) VALUES (?, ?, ?, ?, ?)");
             $stmt2->bind_param("issss", $user_id, $reg_data['company_name'], $reg_data['dti_sec'], $reg_data['mayors_permit'], $reg_data['bir_doc']);
             $stmt2->execute();
@@ -38,7 +37,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['verify_otp'])) {
             
             $success_message = "<strong>Registration Submitted!</strong><br>We have received your business documents. Our Admin team will verify your account shortly. You will be able to log in once approved.";
             
-            // Clean up session data
             unset($_SESSION['employer_otp']);
             unset($_SESSION['employer_reg_data']);
             
@@ -50,7 +48,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['verify_otp'])) {
         }
     } else {
         $error_message = "Invalid OTP. Please try again.";
-        $show_otp_form = true; // Keep showing the OTP form
+        $show_otp_form = true;
     }
 }
 
@@ -61,17 +59,19 @@ elseif ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register_company']
     $password = $_POST['password'];
     $confirm_password = $_POST['confirm_password'];
 
-    // 1. Check for Duplicate Email FIRST (Before processing file uploads)
-    $email_check_stmt = $conn->prepare("SELECT id FROM users WHERE email = ?");
+    $email_check_stmt = $conn->prepare("SELECT id, account_status FROM users WHERE email = ?");
     $email_check_stmt->bind_param("s", $email);
     $email_check_stmt->execute();
-    $email_exists = $email_check_stmt->get_result()->num_rows > 0;
-    $email_check_stmt->close();
+    $result = $email_check_stmt->get_result();
 
-    if ($email_exists) {
-        $error_message = "please use another email to create acc";
+    if ($result->num_rows > 0) {
+        $existing_user = $result->fetch_assoc();
+        if ($existing_user['account_status'] === 'banned') {
+            $error_message = "Registration denied: This email address is associated with a permanently suspended company account.";
+        } else {
+            $error_message = "This email is already registered. Please log in.";
+        }
     } 
-    // 2. Basic Validation
     elseif (empty($company_name) || empty($email) || empty($password)) {
         $error_message = "All text fields are required.";
     } elseif ($password !== $confirm_password) {
@@ -79,10 +79,8 @@ elseif ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register_company']
     } elseif (!isset($_FILES['dti_sec']) || !isset($_FILES['mayors_permit']) || !isset($_FILES['bir_doc'])) {
         $error_message = "Please upload all three required business documents.";
     } else {
-        // 3. File Upload Handling
         $upload_dir = '../uploads/employer_documents/';
         
-        // Create directory if it doesn't exist
         if (!is_dir($upload_dir)) {
             mkdir($upload_dir, 0755, true);
         }
@@ -105,7 +103,6 @@ elseif ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register_company']
                     break;
                 }
                 
-                // Generate a unique filename to prevent overwriting
                 $file_extension = pathinfo($file['name'], PATHINFO_EXTENSION);
                 $new_filename = $doc_key . '_' . time() . '_' . uniqid() . '.' . $file_extension;
                 $target_path = $upload_dir . $new_filename;
@@ -124,11 +121,9 @@ elseif ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register_company']
             }
         }
 
-        // 4. Generate OTP & Send Email (Only if files uploaded successfully)
         if (!$file_error) {
             $otp = rand(100000, 999999);
             
-            // Save data temporarily in session
             $_SESSION['employer_otp'] = $otp;
             $_SESSION['employer_reg_data'] = [
                 'company_name' => $company_name,
@@ -139,7 +134,6 @@ elseif ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register_company']
                 'bir_doc' => $uploaded_paths['bir_doc']
             ];
 
-            // Send OTP Email
             $subject = "WorkConnect: Verify Your Employer Account";
             $htmlBody = "
                 <div style='font-family: Arial, sans-serif; padding: 20px; border: 1px solid #e2e8f0; border-radius: 10px; max-width: 600px;'>
@@ -155,10 +149,10 @@ elseif ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register_company']
             
             sendWorkConnectEmail($email, $subject, $htmlBody);
             
-            // Switch UI to show OTP Form
             $show_otp_form = true;
         }
     }
+    $email_check_stmt->close();
 }
 ?>
 <!DOCTYPE html>
@@ -202,7 +196,7 @@ elseif ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register_company']
                 </p>
                 
                 <div class="form-group">
-                    <input type="text" name="otp_code" class="form-control otp-input" required maxlength="6" placeholder="------" autocomplete="off">
+                    <input type="text" name="otp_code" class="form-control otp-input" required maxlength="6" placeholder="------" autocomplete="off" style="text-align: center; font-size: 1.5rem; letter-spacing: 5px;">
                 </div>
 
                 <button type="submit" name="verify_otp" class="btn-primary" style="margin-top: 15px;">Verify & Submit Documents</button>
@@ -214,22 +208,22 @@ elseif ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register_company']
                 <h3 class="section-title" style="margin-top: 0;">1. Company Details</h3>
                 
                 <div class="form-group">
-                    <label for="company_name">Company Name</label>
+                    <label for="company_name">Company Name *</label>
                     <input type="text" id="company_name" name="company_name" required value="<?= htmlspecialchars($_POST['company_name'] ?? '') ?>" placeholder="e.g. Tech Solutions Inc.">
                 </div>
 
                 <div class="form-group">
-                    <label for="email">Company Email</label>
+                    <label for="email">Company Email *</label>
                     <input type="email" id="email" name="email" required value="<?= htmlspecialchars($_POST['email'] ?? '') ?>" placeholder="hr@company.com">
                 </div>
 
                 <div class="form-group">
-                    <label for="password">Password</label>
+                    <label for="password">Password *</label>
                     <input type="password" id="password" name="password" required placeholder="Create a strong password">
                 </div>
 
                 <div class="form-group">
-                    <label for="confirm_password">Confirm Password</label>
+                    <label for="confirm_password">Confirm Password *</label>
                     <input type="password" id="confirm_password" name="confirm_password" required placeholder="Confirm your password">
                 </div>
 

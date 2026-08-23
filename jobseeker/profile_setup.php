@@ -158,6 +158,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profile Setup - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/jobseeker_style.css">
+    <style>
+        .btn-choose-file { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    </style>
 </head>
 <body class="jobseeker-body-bg">
 
@@ -269,14 +272,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <span class="icon file-upload-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
                     <div class="file-upload-title">Upload your Resume</div>
                     <div class="file-upload-hint">PDF, DOC, or DOCX</div>
-                    <span class="btn-choose-file">
+                    
+                    <!-- BUG FIX: Changed 'span' to a clickable 'label' linked to the hidden input via ID -->
+                    <label for="resume" class="btn-choose-file">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                        Choose File
-                    </span>
-                    <input type="file" name="resume" accept=".pdf,.doc,.docx">
+                        <span id="resume-filename">Choose File</span>
+                    </label>
+                    
+                    <!-- Added id="resume" and onchange event to update the label text -->
+                    <input type="file" id="resume" name="resume" accept=".pdf,.doc,.docx" style="display: none;" onchange="document.getElementById('resume-filename').textContent = this.files[0] ? this.files[0].name : 'Choose File';">
                     
                     <?php if (!empty($profile['cv_path'])): ?>
-                        <div class="current-file-link">
+                        <div class="current-file-link" style="margin-top: 15px;">
                             <strong>Current File:</strong> <a href="<?php echo htmlspecialchars($profile['cv_path']); ?>" target="_blank">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                                 View Uploaded Resume
@@ -285,7 +292,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <?php endif; ?>
                 </div>
 
-                <button type="submit" class="btn-jobseeker">Save & Update Profile</button>
+                <button type="submit" class="btn-jobseeker" style="margin-top: 20px;">Save & Update Profile</button>
             </form>
         </div>
     </div>

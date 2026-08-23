@@ -24,14 +24,21 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $error_message = "Passwords do not match.";
     } else {
         
-        // 1. STRICT DB CHECK: Does this email already exist in the system?
-        $check_stmt = $conn->prepare("SELECT id FROM users WHERE email = ?");
+        // 1. STRICT DB CHECK: Does this email already exist, and what is its status?
+        $check_stmt = $conn->prepare("SELECT id, account_status FROM users WHERE email = ?");
         $check_stmt->bind_param("s", $email);
         $check_stmt->execute();
-        $check_stmt->store_result();
+        $result = $check_stmt->get_result();
         
-        if ($check_stmt->num_rows > 0) {
-            $error_message = "This email is already registered. Please log in.";
+        if ($result->num_rows > 0) {
+            $existing_user = $result->fetch_assoc();
+            
+            // Check if the user is banned
+            if ($existing_user['account_status'] === 'banned') {
+                $error_message = "Registration denied: This email address is associated with a permanently banned account.";
+            } else {
+                $error_message = "This email is already registered. Please log in.";
+            }
         } else {
             // 2. PREPARE THE DATA (But do NOT insert into database yet)
             $otp_code = sprintf("%06d", mt_rand(100000, 999999));

@@ -11,7 +11,24 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'employer') {
 
 $user_id = $_SESSION['user_id'];
 
-// 2. Fetch the Company Name
+// 2. LIVE STATUS CHECK: Fetch account status and warning message
+$stmt_status = $conn->prepare("SELECT account_status, warning_message FROM users WHERE id = ?");
+$stmt_status->bind_param("i", $user_id);
+$stmt_status->execute();
+$status_result = $stmt_status->get_result();
+$user_data = $status_result->fetch_assoc();
+$live_status = $user_data['account_status'] ?? 'active';
+$warning_msg = $user_data['warning_message'] ?? '';
+$stmt_status->close();
+
+// If they are banned while logged in, log them out immediately
+if ($live_status === 'banned') {
+    session_destroy();
+    header("Location: employer_login.php");
+    exit();
+}
+
+// 3. Fetch the Company Name
 $stmt_profile = $conn->prepare("SELECT company_name FROM employer_profiles WHERE user_id = ?");
 $stmt_profile->bind_param("i", $user_id);
 $stmt_profile->execute();
@@ -20,7 +37,7 @@ $profile = $profile_result->fetch_assoc();
 $company_name = $profile['company_name'] ?? 'Employer'; // Fallback if name is missing
 $stmt_profile->close();
 
-// 3. Count Active Jobs for this specific employer
+// 4. Count Active Jobs for this specific employer
 $stmt_jobs = $conn->prepare("SELECT COUNT(*) AS active_jobs FROM jobs WHERE employer_id = ? AND status = 'active'");
 $stmt_jobs->bind_param("i", $user_id);
 $stmt_jobs->execute();
@@ -29,7 +46,7 @@ $jobs_data = $jobs_result->fetch_assoc();
 $active_jobs_count = $jobs_data['active_jobs'];
 $stmt_jobs->close();
 
-// 4. Count New (Pending) Applicants for this employer's jobs
+// 5. Count New (Pending) Applicants for this employer's jobs
 $stmt_apps = $conn->prepare("
     SELECT COUNT(a.id) AS pending_applicants 
     FROM applications a 
@@ -43,7 +60,7 @@ $apps_data = $apps_result->fetch_assoc();
 $pending_applicants_count = $apps_data['pending_applicants'];
 $stmt_apps->close();
 
-// 5. Count Unread Messages from Jobseekers
+// 6. Count Unread Messages from Jobseekers
 $stmt_msg = $conn->prepare("SELECT COUNT(*) AS unread FROM messages WHERE receiver_id = ? AND is_read = 0");
 $stmt_msg->bind_param("i", $user_id);
 $stmt_msg->execute();
@@ -65,6 +82,25 @@ $stmt_msg->close();
     <?php include 'employer_navbar.php'; ?>
 
     <div class="dashboard-wrapper">
+        
+        <!-- ACCOUNT WARNING BANNER (Polished Dashboard Card UI) -->
+        <?php if ($live_status === 'warned'): ?>
+            <div style="margin-bottom: 25px; box-sizing: border-box; width: 100%;">
+                <div style="background: linear-gradient(to right, #fef2f2, #fff5f5); border: 1px solid #fecaca; border-left: 6px solid #ef4444; border-radius: 8px; padding: 15px 20px; display: flex; align-items: center; gap: 15px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
+                    <div style="background: #fee2e2; padding: 10px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg style="width: 24px; height: 24px; color: #dc2626;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </div>
+                    <div style="text-align: left;">
+                        <strong style="color: #991b1b; display: block; font-size: 1rem; margin-bottom: 3px; letter-spacing: 0.5px;">ACCOUNT WARNING</strong>
+                        <span style="color: #7f1d1d; font-size: 0.95rem; line-height: 1.4; display: block;"><?= htmlspecialchars($warning_msg) ?></span>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
+
         <div class="dashboard-header">
             <h1 class="page-title">Welcome, <?= htmlspecialchars($company_name) ?>!</h1>
             <p class="page-subtitle">Here is what is happening with your job postings today.</p>
