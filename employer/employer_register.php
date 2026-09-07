@@ -21,14 +21,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['verify_otp'])) {
         $conn->begin_transaction();
 
         try {
-            // Insert into the users table
             $stmt1 = $conn->prepare("INSERT INTO users (email, password, role, is_verified) VALUES (?, ?, ?, ?)");
             $stmt1->bind_param("sssi", $reg_data['email'], $reg_data['password'], $role, $is_verified);
             $stmt1->execute();
             
             $user_id = $conn->insert_id; 
 
-            // Insert into the employer_profiles table (Industry Removed)
             $stmt2 = $conn->prepare("INSERT INTO employer_profiles (user_id, company_name, dti_sec_doc, mayors_permit_doc, bir_doc) VALUES (?, ?, ?, ?, ?)");
             $stmt2->bind_param("issss", $user_id, $reg_data['company_name'], $reg_data['dti_sec'], $reg_data['mayors_permit'], $reg_data['bir_doc']);
             $stmt2->execute();
@@ -58,6 +56,7 @@ elseif ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register_company']
     $email = trim($_POST['email']);
     $password = $_POST['password'];
     $confirm_password = $_POST['confirm_password'];
+    $terms_agreed = isset($_POST['terms']); 
 
     $email_check_stmt = $conn->prepare("SELECT id, account_status FROM users WHERE email = ?");
     $email_check_stmt->bind_param("s", $email);
@@ -76,14 +75,13 @@ elseif ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register_company']
         $error_message = "All text fields are required.";
     } elseif ($password !== $confirm_password) {
         $error_message = "Passwords do not match!";
+    } elseif (!$terms_agreed) {
+        $error_message = "You must agree to the Terms of Service and Privacy Policy to register.";
     } elseif (!isset($_FILES['dti_sec']) || !isset($_FILES['mayors_permit']) || !isset($_FILES['bir_doc'])) {
         $error_message = "Please upload all three required business documents.";
     } else {
         $upload_dir = '../uploads/employer_documents/';
-        
-        if (!is_dir($upload_dir)) {
-            mkdir($upload_dir, 0755, true);
-        }
+        if (!is_dir($upload_dir)) mkdir($upload_dir, 0755, true);
 
         $allowed_types = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
         $uploaded_paths = [];
@@ -123,7 +121,6 @@ elseif ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register_company']
 
         if (!$file_error) {
             $otp = rand(100000, 999999);
-            
             $_SESSION['employer_otp'] = $otp;
             $_SESSION['employer_reg_data'] = [
                 'company_name' => $company_name,
@@ -148,7 +145,6 @@ elseif ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register_company']
             ";
             
             sendWorkConnectEmail($email, $subject, $htmlBody);
-            
             $show_otp_form = true;
         }
     }
@@ -163,6 +159,16 @@ elseif ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register_company']
     <title>Employer Registration - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/style.css">
     <link rel="stylesheet" href="../assets/css/employer_style.css">
+    <style>
+        /* Modal Styles */
+        .legal-modal-overlay { display: none; position: fixed; z-index: 10000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(15, 23, 42, 0.6); align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+        .legal-modal-content { background-color: #fff; padding: 30px; border-radius: 12px; width: 90%; max-width: 600px; max-height: 80vh; overflow-y: auto; position: relative; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+        .close-modal { position: absolute; top: 15px; right: 20px; font-size: 28px; font-weight: bold; color: #94a3b8; cursor: pointer; line-height: 1; }
+        .close-modal:hover { color: #0f172a; }
+        .legal-body { margin-top: 20px; font-size: 0.95rem; line-height: 1.6; color: #475569; }
+        .legal-body h3 { color: #0f172a; margin-top: 20px; margin-bottom: 10px; font-size: 1.1rem; }
+        .legal-body p { margin-bottom: 15px; }
+    </style>
 </head>
 <body class="employer-auth-body">
 
@@ -248,7 +254,15 @@ elseif ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register_company']
                     <input type="file" id="bir_doc" name="bir_doc" accept=".pdf, .jpg, .jpeg, .png" required>
                 </div>
 
-                <button type="submit" name="register_company" class="btn-primary" style="margin-top: 20px;">Send Verification Code</button>
+                <!-- DATA PRIVACY CONSENT CHECKBOX -->
+                <div class="form-group" style="display: flex; align-items: flex-start; gap: 10px; margin-top: 25px; margin-bottom: 20px; padding: 15px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;">
+                    <input type="checkbox" id="terms" name="terms" required style="margin-top: 4px; cursor: pointer; width: 18px; height: 18px;" <?= isset($_POST['terms']) ? 'checked' : '' ?>>
+                    <label for="terms" style="font-size: 0.85rem; color: #475569; font-weight: normal; cursor: pointer; line-height: 1.4;">
+                        I agree to the <a href="#" onclick="openLegalModal('tosModal'); return false;" style="color: #2563eb; text-decoration: underline;">Terms of Service</a> and <a href="#" onclick="openLegalModal('privacyModal'); return false;" style="color: #2563eb; text-decoration: underline;">Privacy Policy</a>. I consent to platform moderation and data processing in accordance with the <strong>Data Privacy Act of 2012</strong>.
+                    </label>
+                </div>
+
+                <button type="submit" name="register_company" class="btn-primary" style="margin-top: 10px;">Send Verification Code</button>
             </form>
 
             <div class="auth-footer">
@@ -257,6 +271,64 @@ elseif ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register_company']
         <?php endif; ?>
     </div>
 </div>
+
+<!-- TERMS OF SERVICE MODAL -->
+<div id="tosModal" class="legal-modal-overlay">
+    <div class="legal-modal-content">
+        <span class="close-modal" onclick="closeLegalModal('tosModal')">&times;</span>
+        <h2 style="color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;">Terms of Service</h2>
+        <div class="legal-body">
+            <p>Welcome to WorkConnect, the localized job portal for Valenzuela City. By registering an Employer account, you agree to abide by these terms.</p>
+            
+            <h3>1. Legitimate Recruitment</h3>
+            <p>You agree to post only legitimate job openings. All submitted business documents (DTI/SEC, Mayor's Permit, BIR) must be authentic. Falsifying documents is a legal offense.</p>
+            
+            <h3>2. Prohibited Conduct</h3>
+            <p>Scamming, phishing, requesting illegal placement fees, and operating pyramid/networking schemes are strictly prohibited. Employers found violating these rules will be subject to our 3-strike warning system and permanent bans.</p>
+            
+            <h3>3. Account Auditing</h3>
+            <p>The administrators of WorkConnect reserve the right to audit employer accounts, review reported messages, and suspend or permanently ban accounts that violate local labor laws.</p>
+        </div>
+    </div>
+</div>
+
+<!-- PRIVACY POLICY MODAL -->
+<div id="privacyModal" class="legal-modal-overlay">
+    <div class="legal-modal-content">
+        <span class="close-modal" onclick="closeLegalModal('privacyModal')">&times;</span>
+        <h2 style="color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;">Privacy Policy</h2>
+        <div class="legal-body">
+            <p>WorkConnect is committed to protecting your company information in compliance with the <strong>Data Privacy Act of 2012 (R.A. 10173)</strong>.</p>
+            
+            <h3>1. Document Collection</h3>
+            <p>We collect legal business documents exclusively for the purpose of validating the authenticity of your business. These documents are securely stored and are only accessible by system administrators.</p>
+            
+            <h3>2. Data Security</h3>
+            <p>Your passwords and confidential data are encrypted. We implement strict security measures to prevent unauthorized access.</p>
+            
+            <h3>3. Message Moderation</h3>
+            <p>To protect jobseekers from scams, direct messages are monitored by an automated keyword detection engine. If a message is flagged for suspicious activity (e.g., requesting illegal fees), platform administrators are legally authorized to reveal the message evidence to investigate the violation.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Scripts -->
+<script>
+    function openLegalModal(modalId) {
+        document.getElementById(modalId).style.display = 'flex';
+        document.body.style.overflow = 'hidden'; 
+    }
+    function closeLegalModal(modalId) {
+        document.getElementById(modalId).style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+    window.onclick = function(event) {
+        if (event.target.classList.contains('legal-modal-overlay')) {
+            event.target.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+    }
+</script>
 
 </body>
 </html>

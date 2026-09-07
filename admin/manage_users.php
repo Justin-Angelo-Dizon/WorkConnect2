@@ -15,20 +15,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     // Prevent admin from targeting themselves
     if ($target_id !== $_SESSION['user_id']) {
         
-        // ACTION: WARN USER
+        // ACTION: WARN USER (WITH 3-STRIKE RULE)
         if ($_POST['action'] === 'warn_user') {
             $warning_text = trim($_POST['warning_text']);
-            $stmt = $conn->prepare("UPDATE users SET account_status = 'warned', warning_message = ? WHERE id = ?");
-            $stmt->bind_param("si", $warning_text, $target_id);
-            if ($stmt->execute()) {
-                $_SESSION['flash_message'] = "<div class='alert alert-warning' style='padding: 15px; background: #fef08a; color: #854d0e; border-radius: 5px; margin-bottom: 20px;'>User has been issued a warning.</div>";
+            
+            // Check their current warning count
+            $count_stmt = $conn->prepare("SELECT warning_count FROM users WHERE id = ?");
+            $count_stmt->bind_param("i", $target_id);
+            $count_stmt->execute();
+            $count_result = $count_stmt->get_result();
+            $user_data = $count_result->fetch_assoc();
+            $current_count = $user_data['warning_count'] ?? 0;
+            $count_stmt->close();
+            
+            $new_count = $current_count + 1;
+            
+            // If they hit 3 warnings, BAN them automatically
+            if ($new_count >= 3) {
+                $ban_reason = "Banned automatically after 3 warnings. Final violation: " . $warning_text;
+                $stmt = $conn->prepare("UPDATE users SET account_status = 'banned', warning_message = ?, warning_count = ? WHERE id = ?");
+                $stmt->bind_param("sii", $ban_reason, $new_count, $target_id);
+                if ($stmt->execute()) {
+                    $_SESSION['flash_message'] = "<div class='alert alert-error' style='padding: 15px; background: #fee2e2; color: #991b1b; border: 1px solid #f87171; border-radius: 5px; margin-bottom: 20px; font-weight: bold;'>User has reached 3 warnings and has been PERMANENTLY BANNED.</div>";
+                }
+                $stmt->close();
+            } else {
+                // Otherwise, just issue the warning
+                $stmt = $conn->prepare("UPDATE users SET account_status = 'warned', warning_message = ?, warning_count = ? WHERE id = ?");
+                $stmt->bind_param("sii", $warning_text, $new_count, $target_id);
+                if ($stmt->execute()) {
+                    $_SESSION['flash_message'] = "<div class='alert alert-warning' style='padding: 15px; background: #fef08a; color: #854d0e; border: 1px solid #fde047; border-radius: 5px; margin-bottom: 20px; font-weight: bold;'>User has been issued Warning #{$new_count}.</div>";
+                }
+                $stmt->close();
             }
-            $stmt->close();
         }
         
-        // ACTION: UNWARN USER (Restore to Active)
+        // ACTION: UNWARN USER (Restore to Active and reset counter)
         elseif ($_POST['action'] === 'unwarn_user') {
-            $stmt = $conn->prepare("UPDATE users SET account_status = 'active', warning_message = NULL WHERE id = ?");
+            $stmt = $conn->prepare("UPDATE users SET account_status = 'active', warning_message = NULL, warning_count = 0 WHERE id = ?");
             $stmt->bind_param("i", $target_id);
             if ($stmt->execute()) {
                 $_SESSION['flash_message'] = "<div class='alert alert-success' style='padding: 15px; background: #dcfce7; color: #166534; border-radius: 5px; margin-bottom: 20px;'>Warning lifted. The account is now fully active.</div>";
@@ -36,12 +60,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $stmt->close();
         }
 
-        // ACTION: BAN USER
+        // ACTION: MANUAL BAN USER
         elseif ($_POST['action'] === 'ban_user') {
             $stmt = $conn->prepare("UPDATE users SET account_status = 'banned' WHERE id = ?");
             $stmt->bind_param("i", $target_id);
             if ($stmt->execute()) {
-                $_SESSION['flash_message'] = "<div class='alert alert-error' style='padding: 15px; background: #fee2e2; color: #991b1b; border-radius: 5px; margin-bottom: 20px;'>User account has been successfully banned.</div>";
+                $_SESSION['flash_message'] = "<div class='alert alert-error' style='padding: 15px; background: #fee2e2; color: #991b1b; border-radius: 5px; margin-bottom: 20px;'>User account has been manually banned.</div>";
             }
             $stmt->close();
         }
@@ -60,9 +84,9 @@ if (isset($_SESSION['flash_message'])) {
 // INDUSTRY FILTER LOGIC
 $filter_industry = isset($_GET['industry']) ? $_GET['industry'] : '';
 
-// FETCH ALL USERS
+// FETCH ALL USERS (Added warning_count to the SELECT query)
 $query = "
-    SELECT u.id, u.first_name, u.last_name, u.email, u.role, u.account_status, u.created_at, 
+    SELECT u.id, u.first_name, u.last_name, u.email, u.role, u.account_status, u.warning_count, u.created_at, 
            ep.company_name,
            jp.preferred_industry AS jobseeker_industry
     FROM users u
@@ -71,7 +95,7 @@ $query = "
     WHERE u.role != 'admin'
 ";
 
-// Apply filter: Matches jobseeker's preference OR employers who have posted a job in this category
+// Apply filter
 if (!empty($filter_industry)) {
     $safe_industry = $conn->real_escape_string($filter_industry);
     $query .= " AND (jp.preferred_industry = '$safe_industry' OR u.id IN (SELECT employer_id FROM jobs WHERE category = '$safe_industry'))";
@@ -80,7 +104,7 @@ if (!empty($filter_industry)) {
 $query .= " ORDER BY u.created_at DESC";
 $result = $conn->query($query);
 
-// Error Handling just in case!
+// Error Handling
 if (!$result) {
     die("<div style='padding: 20px; background: #fee2e2; color: #991b1b;'><strong>Database Query Failed:</strong> " . $conn->error . "</div>");
 }
@@ -119,8 +143,8 @@ $employers = array_filter($users, function($u) { return $u['role'] === 'employer
         /* Status Badges */
         .status-badge { padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; }
         .status-active { background: #dcfce7; color: #166534; }
-        .status-warned { background: #fef08a; color: #854d0e; }
-        .status-banned { background: #fee2e2; color: #991b1b; }
+        .status-warned { background: #fef08a; color: #854d0e; border: 1px solid #fde047; }
+        .status-banned { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
 
         .filter-container { background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; align-items: center; gap: 15px; }
         .filter-container select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; outline: none; }
@@ -204,9 +228,15 @@ $employers = array_filter($users, function($u) { return $u['role'] === 'employer
                                 <td>
                                     <?php 
                                         $status_class = 'status-active';
-                                        if ($u['account_status'] === 'banned') $status_class = 'status-banned';
-                                        if ($u['account_status'] === 'warned') $status_class = 'status-warned';
                                         $status_text = ucfirst($u['account_status'] ?? 'Active');
+                                        $warn_count = $u['warning_count'] ?? 0;
+
+                                        if ($u['account_status'] === 'banned') {
+                                            $status_class = 'status-banned';
+                                        } elseif ($u['account_status'] === 'warned') {
+                                            $status_class = 'status-warned';
+                                            $status_text .= " ({$warn_count}/3)";
+                                        }
                                     ?>
                                     <span class="status-badge <?= $status_class ?>"><?= $status_text ?></span>
                                 </td>
@@ -222,12 +252,20 @@ $employers = array_filter($users, function($u) { return $u['role'] === 'employer
                                                 <input type="hidden" name="action" value="unwarn_user">
                                                 <button type="submit" class="btn-success">Unwarn</button>
                                             </form>
+                                            
+                                            <!-- Additional Warn Button to increment strike -->
+                                            <form action="manage_users.php" method="POST" id="warn_form_<?= $u['id'] ?>" style="display:inline;">
+                                                <input type="hidden" name="target_id" value="<?= $u['id'] ?>">
+                                                <input type="hidden" name="action" value="warn_user">
+                                                <input type="hidden" name="warning_text" id="warning_text_<?= $u['id'] ?>">
+                                                <button type="button" class="btn-warning" onclick="issueWarning(<?= $u['id'] ?>, <?= $warn_count + 1 ?>)">Strike <?= $warn_count + 1 ?></button>
+                                            </form>
                                         <?php else: ?>
                                             <form action="manage_users.php" method="POST" id="warn_form_<?= $u['id'] ?>" style="display:inline;">
                                                 <input type="hidden" name="target_id" value="<?= $u['id'] ?>">
                                                 <input type="hidden" name="action" value="warn_user">
                                                 <input type="hidden" name="warning_text" id="warning_text_<?= $u['id'] ?>">
-                                                <button type="button" class="btn-warning" onclick="issueWarning(<?= $u['id'] ?>)">Warn</button>
+                                                <button type="button" class="btn-warning" onclick="issueWarning(<?= $u['id'] ?>, 1)">Warn</button>
                                             </form>
                                         <?php endif; ?>
                                         
@@ -272,9 +310,15 @@ $employers = array_filter($users, function($u) { return $u['role'] === 'employer
                                 <td>
                                     <?php 
                                         $status_class = 'status-active';
-                                        if ($u['account_status'] === 'banned') $status_class = 'status-banned';
-                                        if ($u['account_status'] === 'warned') $status_class = 'status-warned';
                                         $status_text = ucfirst($u['account_status'] ?? 'Active');
+                                        $warn_count = $u['warning_count'] ?? 0;
+
+                                        if ($u['account_status'] === 'banned') {
+                                            $status_class = 'status-banned';
+                                        } elseif ($u['account_status'] === 'warned') {
+                                            $status_class = 'status-warned';
+                                            $status_text .= " ({$warn_count}/3)";
+                                        }
                                     ?>
                                     <span class="status-badge <?= $status_class ?>"><?= $status_text ?></span>
                                 </td>
@@ -290,12 +334,20 @@ $employers = array_filter($users, function($u) { return $u['role'] === 'employer
                                                 <input type="hidden" name="action" value="unwarn_user">
                                                 <button type="submit" class="btn-success">Unwarn</button>
                                             </form>
+                                            
+                                            <!-- Additional Warn Button to increment strike -->
+                                            <form action="manage_users.php" method="POST" id="warn_form_<?= $u['id'] ?>" style="display:inline;">
+                                                <input type="hidden" name="target_id" value="<?= $u['id'] ?>">
+                                                <input type="hidden" name="action" value="warn_user">
+                                                <input type="hidden" name="warning_text" id="warning_text_<?= $u['id'] ?>">
+                                                <button type="button" class="btn-warning" onclick="issueWarning(<?= $u['id'] ?>, <?= $warn_count + 1 ?>)">Strike <?= $warn_count + 1 ?></button>
+                                            </form>
                                         <?php else: ?>
                                             <form action="manage_users.php" method="POST" id="warn_form_<?= $u['id'] ?>" style="display:inline;">
                                                 <input type="hidden" name="target_id" value="<?= $u['id'] ?>">
                                                 <input type="hidden" name="action" value="warn_user">
                                                 <input type="hidden" name="warning_text" id="warning_text_<?= $u['id'] ?>">
-                                                <button type="button" class="btn-warning" onclick="issueWarning(<?= $u['id'] ?>)">Warn</button>
+                                                <button type="button" class="btn-warning" onclick="issueWarning(<?= $u['id'] ?>, 1)">Warn</button>
                                             </form>
                                         <?php endif; ?>
 
@@ -340,8 +392,13 @@ function openTab(evt, tabName) {
     evt.currentTarget.className += " active";
 }
 
-function issueWarning(userId) {
-    let reason = prompt("Enter the warning message for this user. This will be visible on their dashboard:");
+function issueWarning(userId, strikeNumber) {
+    let msg = "Enter the warning message for this user. This will be visible on their dashboard.\n\nNote: Strike 3 will result in an automatic ban.";
+    if(strikeNumber === 3) {
+        msg = "FINAL WARNING (STRIKE 3) - Submitting this will PERMANENTLY BAN the user. Enter ban reason:";
+    }
+    
+    let reason = prompt(msg);
     if (reason != null && reason.trim() !== "") {
         document.getElementById('warning_text_' + userId).value = reason;
         document.getElementById('warn_form_' + userId).submit();

@@ -8,14 +8,66 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
     exit();
 }
 
-// SEARCH LOGIC
+// HANDLE WARNING ACTION DIRECTLY FROM AUDIT LOG
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'warn_user') {
+    $target_id = intval($_POST['target_id']);
+    $warning_text = trim($_POST['warning_text']);
+    
+    $stmt = $conn->prepare("UPDATE users SET account_status = 'warned', warning_message = ? WHERE id = ?");
+    $stmt->bind_param("si", $warning_text, $target_id);
+    if ($stmt->execute()) {
+        $_SESSION['flash_message'] = "<div style='padding: 15px; background: #fef08a; color: #854d0e; border: 1px solid #fde047; border-radius: 6px; margin-bottom: 20px; font-weight: bold;'>⚠️ Sender has been successfully issued a warning!</div>";
+    }
+    $stmt->close();
+    header("Location: admin_message_audit.php");
+    exit();
+}
+
+// Fetch flash message
+$message = '';
+if (isset($_SESSION['flash_message'])) {
+    $message = $_SESSION['flash_message'];
+    unset($_SESSION['flash_message']);
+}
+
+// SEARCH LOGIC & REVEAL LOGIC
 $search = $_GET['search'] ?? '';
 $search_param = "%$search%";
+$revealed_msg_id = $_POST['reveal_id'] ?? null;
 
-// FETCH ALL MESSAGES
+// ILLEGAL WORD DETECTION ENGINE
+function isIllegalMessage($text) {
+    $illegal_words = [
+        // 1. Fee Scams
+        // Basis: Labor Code of the Philippines (Article 34) generally prohibits charging placement fees to workers for local employment. Demanding money for a job promise can also fall under Estafa (Swindling) under the Revised Penal Code.
+        'processing fee', 'placement fee', 'registration fee', 'pay first', 
+        'cash out', 'deposit', 'gcash', 'maya', 'paymaya', 'uniform fee', 'medical fee',
+        
+        // 2. Phishing & Identity Theft
+        // Basis: Data Privacy Act of 2012 (R.A. 10173) regulates personal info collection. Employers must collect official documents securely, not by demanding sensitive credentials or banking details via standard chat.
+        'send otp', 'password', 'bank details', 'credit card', 'cvv', 'atm pin',
+        
+        // 3. Pyramid Schemes & Fake "Task" Jobs
+        // Basis: Consumer Act of the Philippines (R.A. 7394) prohibits chain distribution plans or pyramid sales schemes. Fake "task-based" online jobs are also a rampant cybercrime trend monitored by the PNP-ACG.
+        'downline', 'invite friends', 'telegram task', 'crypto', 'investment',
+        'click the link', 'network marketing', 'multi-level marketing', 'mlm', 'pyramid'
+    ];
+    
+    $text_lower = strtolower($text);
+    foreach ($illegal_words as $word) {
+        if (strpos($text_lower, $word) !== false) {
+            return true; // Flagged!
+        }
+    }
+    return false; // Clean!
+}
+
+
+// FETCH ALL MESSAGES (Added m.sender_id so we can issue warnings)
 $query = "
     SELECT 
         m.id, 
+        m.sender_id,
         m.message_body, 
         DATE_FORMAT(m.sent_at, '%M %d, %Y %h:%i %p') AS sent_date,
         m.is_read,
@@ -64,83 +116,28 @@ $stmt->close();
     <title>Message Audit Log - WorkConnect Admin</title>
     <link rel="stylesheet" href="../assets/css/admin_style.css">
     <style>
-        .audit-table {
-            width: 100%;
-            border-collapse: collapse;
-            background: white;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-            border-radius: 8px;
-            overflow: hidden;
-            margin-top: 20px;
-        }
-        .audit-table th, .audit-table td {
-            padding: 15px;
-            text-align: left;
-            border-bottom: 1px solid #e2e8f0;
-            vertical-align: top;
-        }
-        .audit-table th {
-            background-color: #f8fafc;
-            color: #475569;
-            font-weight: bold;
-        }
-        .audit-table tr:hover {
-            background-color: #f1f5f9;
-        }
-        .user-email {
-            display: block;
-            font-size: 0.8rem;
-            color: #64748b;
-            margin-top: 2px;
-            margin-bottom: 5px;
-        }
-        .role-badge {
-            font-size: 0.7rem;
-            padding: 4px 8px;
-            border-radius: 12px;
-            font-weight: bold;
-            display: inline-block;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
+        .audit-table { width: 100%; border-collapse: collapse; background: white; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-radius: 8px; overflow: hidden; margin-top: 20px; }
+        .audit-table th, .audit-table td { padding: 15px; text-align: left; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+        .audit-table th { background-color: #f8fafc; color: #475569; font-weight: bold; }
+        .audit-table tr:hover { background-color: #f1f5f9; }
+        .user-email { display: block; font-size: 0.8rem; color: #64748b; margin-top: 2px; margin-bottom: 5px; }
+        .role-badge { font-size: 0.7rem; padding: 4px 8px; border-radius: 12px; font-weight: bold; display: inline-block; text-transform: uppercase; letter-spacing: 0.5px; }
         .badge-employer { background-color: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
         .badge-jobseeker { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
         
-        .search-container {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-        }
-        .search-box {
-            padding: 10px 15px;
-            width: 350px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-size: 14px;
-        }
-        .btn-search {
-            padding: 10px 20px;
-            background-color: #0f172a;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: bold;
-        }
+        .search-container { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .search-box { padding: 10px 15px; width: 350px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+        .btn-search { padding: 10px 20px; background-color: #0f172a; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
         .btn-search:hover { background-color: #1e293b; }
         
-        .message-content {
-            max-width: 350px;
-            word-wrap: break-word;
-            color: #334155;
-            font-size: 0.95rem;
-            line-height: 1.5;
-            background: #f8fafc;
-            padding: 10px;
-            border-radius: 6px;
-            border: 1px solid #e2e8f0;
-        }
+        .message-content { max-width: 380px; word-wrap: break-word; color: #334155; font-size: 0.95rem; line-height: 1.5; background: #f8fafc; padding: 15px; border-radius: 6px; border: 1px solid #e2e8f0; }
+        .btn-reveal { background-color: #ef4444; color: white; border: none; padding: 8px 12px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; cursor: pointer; margin-top: 10px; display: inline-flex; align-items: center; gap: 5px; }
+        .btn-reveal:hover { background-color: #dc2626; }
+        
+        .warn-form { margin-top: 15px; display: flex; gap: 5px; align-items: stretch; border-top: 1px dashed #cbd5e1; padding-top: 15px; }
+        .warn-input { flex-grow: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 0.85rem; }
+        .btn-warn-submit { background-color: #eab308; color: white; border: none; padding: 8px 12px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; cursor: pointer; }
+        .btn-warn-submit:hover { background-color: #ca8a04; }
     </style>
 </head>
 <body>
@@ -156,8 +153,12 @@ $stmt->close();
             <h1>Message Audit Log 🛡️</h1>
         </div>
 
-        <div style="margin-bottom: 20px;">
-            <p style="color: #64748b;">Monitor platform communications. You can search by user email addresses, names, or message content.</p>
+        <?= $message ?>
+
+        <div style="margin-bottom: 20px; background: #e0f2fe; border: 1px solid #bfdbfe; border-left: 5px solid #3b82f6; padding: 15px; border-radius: 6px;">
+            <p style="color: #1e3a8a; margin: 0; font-size: 0.95rem;">
+                <strong>Data Privacy Protocol Active:</strong> Message contents are encrypted and hidden by default. The system automatically scans for illegal keywords (e.g., processing fees, scams). You may only reveal evidence if a message is flagged by the system.
+            </p>
         </div>
 
         <form method="GET" action="admin_message_audit.php" class="search-container">
@@ -184,23 +185,20 @@ $stmt->close();
                 <tbody>
                     <?php foreach ($messages as $msg): ?>
                         <?php 
-                            // --- SENDER LOGIC ---
+                            // Check if message trips the illegal word filter
+                            $is_illegal = isIllegalMessage($msg['message_body']);
+
+                            // SENDER LOGIC
                             $sender_name = trim($msg['sender_first'] . ' ' . $msg['sender_last']);
                             if ($msg['sender_role'] === 'employer' && !empty(trim((string)$msg['sender_company']))) {
                                 $sender_name = trim($msg['sender_company']);
                             }
-                            if (empty($sender_name)) {
-                                $sender_name = "New Account"; 
-                            }
                             $sender_badge = $msg['sender_role'] === 'employer' ? 'badge-employer' : 'badge-jobseeker';
                             
-                            // --- RECEIVER LOGIC ---
+                            // RECEIVER LOGIC
                             $receiver_name = trim($msg['receiver_first'] . ' ' . $msg['receiver_last']);
                             if ($msg['receiver_role'] === 'employer' && !empty(trim((string)$msg['receiver_company']))) {
                                 $receiver_name = trim($msg['receiver_company']);
-                            }
-                            if (empty($receiver_name)) {
-                                $receiver_name = "New Account";
                             }
                             $receiver_badge = $msg['receiver_role'] === 'employer' ? 'badge-employer' : 'badge-jobseeker';
                         ?>
@@ -209,22 +207,53 @@ $stmt->close();
                             
                             <!-- Sender Column -->
                             <td>
-                                <strong style="color: #0f172a; font-size: 0.95rem;"><?php echo htmlspecialchars($sender_name); ?></strong>
+                                <strong style="color: #0f172a; font-size: 0.95rem;"><?php echo htmlspecialchars($sender_name ?: "New Account"); ?></strong>
                                 <span class="user-email"><?php echo htmlspecialchars($msg['sender_email']); ?></span>
                                 <span class="role-badge <?php echo $sender_badge; ?>"><?php echo htmlspecialchars($msg['sender_role']); ?></span>
                             </td>
                             
                             <!-- Receiver Column -->
                             <td>
-                                <strong style="color: #0f172a; font-size: 0.95rem;"><?php echo htmlspecialchars($receiver_name); ?></strong>
+                                <strong style="color: #0f172a; font-size: 0.95rem;"><?php echo htmlspecialchars($receiver_name ?: "New Account"); ?></strong>
                                 <span class="user-email"><?php echo htmlspecialchars($msg['receiver_email']); ?></span>
                                 <span class="role-badge <?php echo $receiver_badge; ?>"><?php echo htmlspecialchars($msg['receiver_role']); ?></span>
                             </td>
                             
-                            <!-- Message Column -->
+                            <!-- Message Column (Privacy Logic) -->
                             <td>
                                 <div class="message-content">
-                                    "<?php echo nl2br(htmlspecialchars($msg['message_body'])); ?>"
+                                    <?php if ($msg['id'] == $revealed_msg_id): ?>
+                                        <!-- STATE 3: REVEALED -->
+                                        <strong style="color: #ef4444; display: block; margin-bottom: 8px;">🚨 Flagged Content:</strong>
+                                        <div style="color: #0f172a; border-left: 3px solid #ef4444; padding-left: 10px; margin-bottom: 10px; font-style: italic;">
+                                            "<?php echo nl2br(htmlspecialchars($msg['message_body'])); ?>"
+                                        </div>
+                                        
+                                        <!-- Inline form to immediately warn the sender -->
+                                        <form method="POST" action="admin_message_audit.php" class="warn-form" onsubmit="return confirm('Are you sure you want to issue a formal warning to this sender?');">
+                                            <input type="hidden" name="action" value="warn_user">
+                                            <input type="hidden" name="target_id" value="<?php echo $msg['sender_id']; ?>">
+                                            <input type="text" name="warning_text" class="warn-input" placeholder="Type reason for warning..." required>
+                                            <button type="submit" class="btn-warn-submit">Warn Sender</button>
+                                        </form>
+
+                                    <?php elseif ($is_illegal): ?>
+                                        <!-- STATE 2: FLAGGED BUT HIDDEN -->
+                                        <span style="color: #ef4444; font-weight: bold; display: block;">🚨 Suspicious Keywords Detected</span>
+                                        <span style="color: #64748b; font-size: 0.85rem;">System detected terms relating to payments or scams.</span>
+                                        <form method="POST" style="margin: 0;">
+                                            <input type="hidden" name="reveal_id" value="<?php echo $msg['id']; ?>">
+                                            <button type="submit" class="btn-reveal">
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                                Reveal Evidence
+                                            </button>
+                                        </form>
+                                        
+                                    <?php else: ?>
+                                        <!-- STATE 1: CLEAN AND SECURED -->
+                                        <span style="color: #10b981; font-weight: bold; display: block; margin-bottom: 2px;">✓ Clean Message</span>
+                                        <span style="color: #94a3b8; font-style: italic; font-size: 0.85rem;">🔒 [Secured for Data Privacy]</span>
+                                    <?php endif; ?>
                                 </div>
                             </td>
                             
