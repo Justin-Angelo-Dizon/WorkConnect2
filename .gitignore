@@ -1,0 +1,5 @@
+# Ignore secure environment files
+.env
+
+# Ignore Mac system files
+.DS_Store
