@@ -64,16 +64,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Report an Issue - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/jobseeker_style.css">
-    <style>
-        .report-container { max-width: 600px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-top: 4px solid var(--error-text); }
-        .report-header { margin-bottom: 20px; }
-        .report-header h2 { color: var(--error-text); margin-top: 0; }
-        .report-header p { color: var(--text-muted); font-size: 0.95rem; line-height: 1.5; }
-        .btn-report-submit { background: var(--error-text); color: white; border: none; padding: 12px 20px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; font-size: 1rem; }
-        .btn-report-submit:hover { background: #dc2626; }
-    </style>
 </head>
-<body>
+<body class="jobseeker-body-bg">
 
     <?php include 'jobseeker_navbar.php'; ?>
 
@@ -84,7 +76,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         <div class="report-container">
             <div class="report-header">
-                <h2>⚠️ Report an Issue</h2>
+                <h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 2.5 17.5A1.5 1.5 0 0 0 3.8 20h16.4a1.5 1.5 0 0 0 1.3-2.5L13.7 3.9a1.5 1.5 0 0 0-2.6 0Z"/></svg> Report an Issue</h2>
                 <p>WorkConnect maintains strict guidelines for employers. If you experience harassment, fake job postings, or suspicious behavior, report it here.</p>
             </div>
 
@@ -122,16 +114,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <div class="form-group">
                         <label for="report_evidence">Evidence Link (Optional)</label>
                         <input type="text" id="evidence_link" name="evidence_link" class="form-control" placeholder="Link to a screenshot or external proof (e.g., Google Drive link)">
-                        <small style="color: var(--text-muted); display: block; margin-top: 5px;">This helps our admins resolve the ticket faster.</small>
+                        <span class="help-text" style="margin-top: 6px;">This helps our admins resolve the ticket faster.</span>
                     </div>
 
-                    <button type="submit" class="btn-report-submit">Submit Official Report</button>
+                    <button type="submit" class="btn-danger-solid">Submit Official Report</button>
                 </form>
 
             <?php endif; ?>
         </div>
     </div>
 
-    <script src="../assets/js/navbar.js"></script>
+    <script src="../assets/js/jobseeker_sidebar.js"></script>
 </body>
 </html>

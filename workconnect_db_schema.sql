@@ -3,8 +3,7 @@
 -- Job Portal for Valenzuela City
 -- ============================================================================
 -- Complete database backup for recovery after accidental deletion
--- Created: April 29, 2026
--- Updated: August 10, 2026 (added jobseeker_profiles.certifications)
+-- Updated: August 2026 (Added warning_message, certifications, fixed relations)
 -- ============================================================================
 
 -- Drop existing database if it exists (optional - comment out if you want to preserve data)
@@ -26,7 +25,8 @@ CREATE TABLE `users` (
   `company_name` VARCHAR(255) COMMENT 'Employer display name',
   `role` ENUM('jobseeker', 'employer', 'admin') NOT NULL DEFAULT 'jobseeker' COMMENT 'User role for access control',
   `is_verified` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Email verification status',
-  `account_status` VARCHAR(50) NOT NULL DEFAULT 'active' COMMENT 'active, suspended, banned',
+  `account_status` VARCHAR(50) NOT NULL DEFAULT 'active' COMMENT 'active, warned, banned',
+  `warning_message` TEXT NULL COMMENT 'Message displayed to user when warned by admin',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Registration date',
   
   INDEX `idx_email` (`email`),
@@ -187,14 +187,6 @@ CREATE TABLE `saved_jobs` (
 -- INSERT INTO `users` (`email`, `password`, `first_name`, `last_name`, `role`, `is_verified`, `account_status`) 
 -- VALUES ('jobseeker@example.com', '$2y$10$...', 'John', 'Doe', 'jobseeker', 1, 'active');
 
--- ============================================================================
--- MIGRATION LOG
--- ============================================================================
--- 2026-08-10: Added `certifications` column to `jobseeker_profiles`
--- Run this against an existing/live database instead of recreating tables:
---
--- ALTER TABLE `jobseeker_profiles` ADD COLUMN `certifications` TEXT NULL AFTER `skills`;
---
 -- ============================================================================
 -- END OF SCHEMA
 -- ============================================================================

@@ -12,8 +12,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if (empty($email) || empty($password)) {
         $error_message = "Please enter both email and password.";
     } else {
-        // Query the database for the user
-        $stmt = $conn->prepare("SELECT id, password, role, account_status FROM users WHERE email = ?");
+        // Query the database for the user (Added 'is_verified' to the SELECT)
+        $stmt = $conn->prepare("SELECT id, password, role, account_status, is_verified FROM users WHERE email = ?");
         $stmt->bind_param("s", $email);
         $stmt->execute();
         $result = $stmt->get_result();
@@ -25,9 +25,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             if ($user['role'] !== 'employer') {
                 $error_message = "Access denied. This portal is for employers only.";
             } 
-            // Check if account is active
-            elseif ($user['account_status'] !== 'active') {
-                $error_message = "Your account has been suspended or banned. Please contact the administrator.";
+            // Prevent login if the Admin hasn't approved their business documents yet
+            elseif ($user['is_verified'] == 0) {
+                $error_message = "Your account is still pending verification. Please wait for Admin approval.";
+            }
+            // Block ONLY banned accounts (Allows 'active' AND 'warned' users to log in)
+            elseif ($user['account_status'] === 'banned') {
+                $error_message = "Your account has been permanently suspended. Please contact the administrator.";
             } 
             // Verify the hashed password
             elseif (password_verify($password, $user['password'])) {
@@ -56,39 +60,44 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Employer Login - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/employer_style.css">
 </head>
-<body>
+<body class="employer-auth-body">
 
-<div class="auth-container">
-    <div class="auth-header">
-        <h2>Employer Portal</h2>
-        <p>Welcome back! Log in to manage your job postings.</p>
+<div class="auth-wrapper" style="width: 100%; max-width: 440px;">
+    <div class="auth-brand">
+        <span class="brand-mark">W</span>
+        <span class="brand-text">WorkConnect</span>
+        <span class="brand-tag">Employer</span>
     </div>
-
-    <?php if(!empty($error_message)): ?>
-        <div style="color: #e74c3c; background: #fadbd8; padding: 10px; border-radius: 5px; margin-bottom: 15px; text-align: center; font-size: 0.9rem;">
-            <?= $error_message ?>
-        </div>
-    <?php endif; ?>
-
-    <form action="employer_login.php" method="POST">
-        <div class="form-group">
-            <label for="email">Email Address</label>
-            <input type="email" id="email" name="email" required placeholder="Enter your email">
+    <div class="auth-container">
+        <div class="auth-header">
+            <h2>Employer Portal</h2>
+            <p>Welcome back! Log in to manage your job postings.</p>
         </div>
 
-        <div class="form-group">
-            <label for="password">Password</label>
-            <input type="password" id="password" name="password" required placeholder="Enter your password">
+        <?php if(!empty($error_message)): ?>
+            <div class="alert alert-error"><?= $error_message ?></div>
+        <?php endif; ?>
+
+        <form action="employer_login.php" method="POST">
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email" required placeholder="Enter your email">
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required placeholder="Enter your password">
+            </div>
+
+            <button type="submit" class="btn-primary">Log In</button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Don't have an account yet? <a href="employer_register.php">Register your company</a></p>
         </div>
-
-        <button type="submit" class="btn-primary">Log In</button>
-    </form>
-
-    <div class="auth-footer">
-        <p>Don't have an account yet? <a href="employer_register.php">Register your company</a></p>
     </div>
 </div>
-<script src="assets/js/navbar.js"></script>
 </body>
 </html>

@@ -41,54 +41,42 @@ $stmt->close();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Applications - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/jobseeker_style.css">
-    <style>
-        /* Status Badge Colors */
-        .status-pending { background-color: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
-        .status-review { background-color: #fef3c7; color: #d97706; border: 1px solid #fde68a; }
-        .status-shortlisted { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
-        .status-rejected { background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
-        .status-hired { background-color: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; } /* Added Hired color just in case! */
-        .app-status-badge { padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; display: inline-block; text-align: center; min-width: 90px; }
-        
-        /* Smooth transition for when the table updates */
-        #app-table-wrapper { transition: opacity 0.3s ease; }
-    </style>
 </head>
 <body class="jobseeker-body-bg">
 
     <?php include 'jobseeker_navbar.php'; ?>
 
     <div class="dashboard-wrapper">
-        <div class="dashboard-header" style="margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center;">
+        <div class="dashboard-header-row">
             <div>
-                <h1 style="color: var(--jobseeker-primary, #1e3a8a);">Application Tracker</h1>
-                <p style="color: #64748b;">Monitor the status of your submitted job applications in real-time.</p>
+                <h1 class="page-title">Application Tracker</h1>
+                <p class="page-subtitle">Monitor the status of your submitted job applications in real-time.</p>
             </div>
-            <div style="font-size: 0.85rem; color: #10b981; display: flex; align-items: center; gap: 5px;">
-                <span style="display: inline-block; width: 8px; height: 8px; background-color: #10b981; border-radius: 50%; animation: pulse 2s infinite;"></span>
+            <div class="live-indicator">
+                <span class="live-dot"></span>
                 Live Updates Active
             </div>
         </div>
 
-        <div id="app-table-wrapper" class="app-table-container" style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
+        <div id="app-table-wrapper" class="app-table-container">
             <?php if (count($applications) > 0): ?>
-                <table class="app-data-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+                <table class="app-data-table">
                     <thead>
-                        <tr style="background-color: #f8fafc; border-bottom: 2px solid #e2e8f0;">
-                            <th style="padding: 15px;">Job Title</th>
-                            <th style="padding: 15px;">Company</th>
-                            <th style="padding: 15px;">Date Applied</th>
-                            <th style="padding: 15px;">Status</th>
-                            <th style="padding: 15px;">Action</th>
+                        <tr>
+                            <th>Job Title</th>
+                            <th>Company</th>
+                            <th>Date Applied</th>
+                            <th>Status</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($applications as $app): ?>
-                            <tr style="border-bottom: 1px solid #e2e8f0;">
-                                <td data-label="Job Title" style="padding: 15px; color: #0f172a;"><strong><?php echo htmlspecialchars($app['title']); ?></strong></td>
-                                <td data-label="Company" style="padding: 15px; color: #475569;"><?php echo htmlspecialchars($app['company']); ?></td>
-                                <td data-label="Date Applied" style="padding: 15px; color: #475569;"><?php echo htmlspecialchars($app['date_applied']); ?></td>
-                                <td data-label="Status" style="padding: 15px;">
+                            <tr>
+                                <td data-label="Job Title"><strong><?php echo htmlspecialchars($app['title']); ?></strong></td>
+                                <td data-label="Company"><?php echo htmlspecialchars($app['company']); ?></td>
+                                <td data-label="Date Applied"><?php echo htmlspecialchars($app['date_applied']); ?></td>
+                                <td data-label="Status">
                                     <?php 
                                         // Dynamically assign the CSS class based on the exact text the employer selected
                                         $status_class = 'status-pending'; // Default
@@ -101,19 +89,26 @@ $stmt->close();
                                         <?php echo htmlspecialchars($app['status']); ?>
                                     </span>
                                 </td>
-                                <td data-label="Action" style="padding: 15px;">
-                                    <a href="job_details.php?id=<?php echo $app['job_id']; ?>" style="color: #3b82f6; text-decoration: none; font-weight: bold;">View Job</a>
+                                <td data-label="Action">
+                                    <a href="job_details.php?id=<?php echo $app['job_id']; ?>" class="table-link">View Job</a>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
                 </table>
             <?php else: ?>
-                <div class="no-results" style="padding: 40px; text-align: center;">
-                    <h3 style="color: #475569; margin-bottom: 10px;">You haven't applied to any jobs yet.</h3>
-                    <p style="color: #94a3b8; margin-bottom: 20px;">Head over to the Job Catalog to find your next opportunity!</p>
-                    <a href="job_catalog.php" class="btn-jobseeker" style="display: inline-block; background-color: #1e3a8a; color: white; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-weight: bold;">Browse Jobs</a>
-                </div>
+                <div class="empty-state">
+    <span class="empty-state-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            <circle cx="11" cy="13" r="3"/>
+            <path d="m13.2 15.2 2.8 2.8"/>
+        </svg>
+    </span>
+    <h3>You haven't applied to any jobs yet.</h3>
+    <p>Head over to the Job Catalog to find your next opportunity.</p>
+    <a href="job_catalog.php" class="btn-jobseeker">Browse Jobs</a>
+</div>
             <?php endif; ?>
         </div>
     </div>
@@ -141,16 +136,7 @@ $stmt->close();
         // Run the fetch function every 5 seconds (5000 milliseconds)
         setInterval(fetchApplicationUpdates, 5000);
     </script>
-    
-    <style>
-        /* Pulse animation for the live indicator */
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-            70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-        }
-    </style>
 
-    <script src="../assets/js/navbar.js"></script>
+    <script src="../assets/js/jobseeker_sidebar.js"></script>
 </body>
 </html>

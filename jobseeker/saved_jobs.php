@@ -51,9 +51,9 @@ $stmt->close();
     <?php include 'jobseeker_navbar.php'; ?>
 
     <div class="dashboard-wrapper">
-        <div class="dashboard-header" style="margin-bottom: 30px;">
-            <h1 style="color: var(--jobseeker-primary, #1e3a8a);">Saved Jobs</h1>
-            <p style="color: #64748b;">Jobs you have bookmarked for later.</p>
+        <div class="dashboard-header">
+            <h1 class="page-title">Saved Jobs</h1>
+            <p class="page-subtitle">Jobs you have bookmarked for later.</p>
         </div>
 
         <div class="saved-jobs-container">
@@ -67,25 +67,29 @@ $stmt->close();
                         </div>
                         
                         <div class="saved-actions">
-                            <a href="job_details.php?id=<?= $job['id'] ?>" class="btn-jobseeker" style="text-decoration: none; padding: 10px 20px; text-align: center;">View Job</a>
+                            <a href="job_details.php?id=<?= $job['id'] ?>" class="btn-secondary">View Job</a>
                             
                             <form method="POST" action="saved_jobs.php" class="unsave-form">
                                 <input type="hidden" name="job_id" value="<?= $job['id'] ?>">
-                                <button type="submit" name="unsave_job" class="btn-remove-saved">❌ Remove</button>
+                                <button type="submit" name="unsave_job" class="btn-remove-saved">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                                    Remove
+                                </button>
                             </form>
                         </div>
                     </div>
                 <?php endforeach; ?>
             <?php else: ?>
-                <div class="no-results-card">
+                <div class="empty-state">
+                    <span class="empty-state-icon"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4V3z"/></svg></span>
                     <h3>You haven't saved any jobs yet.</h3>
-                    <p>Click the heart icon on any job in the catalog to save it here.</p>
-                    <a href="job_catalog.php" class="btn-jobseeker" style="display: inline-block; text-decoration: none; margin-top: 15px;">Go to Job Catalog</a>
+                    <p>Tap the save button on any job in the catalog to bookmark it here for later.</p>
+                    <a href="job_catalog.php" class="btn-jobseeker">Go to Job Catalog</a>
                 </div>
             <?php endif; ?>
         </div>
     </div>
 
-    <script src="../assets/js/navbar.js"></script>
+    <script src="../assets/js/jobseeker_sidebar.js"></script>
 </body>
 </html>

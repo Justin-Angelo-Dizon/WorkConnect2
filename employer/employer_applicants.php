@@ -36,26 +36,8 @@ $stmt->close();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/employer_style.css">
     <title>Applicant Tracker - WorkConnect</title>
-    <style>
-        .employment-badge {
-            display: inline-block;
-            padding: 3px 8px;
-            border-radius: 12px;
-            font-size: 11px;
-            font-weight: bold;
-            margin-left: 8px;
-            vertical-align: middle;
-        }
-        .emp-fulltime { background-color: #dcfce3; color: #16a34a; border: 1px solid #16a34a; }
-        .emp-parttime { background-color: #fef9c3; color: #ca8a04; border: 1px solid #ca8a04; }
-        
-        /* Dedicated status color for "Hired" applications */
-        .status-hired {
-            background-color: #dcfce3;
-            color: #16a34a;
-        }
-    </style>
 </head>
 <body class="employer-body-bg">
     
@@ -135,6 +117,6 @@ $stmt->close();
         </div>
     </div>
 
-    <script src="../assets/js/navbar.js"></script>
+    <script src="../assets/js/employer_sidebar.js"></script>
 </body>
 </html>
