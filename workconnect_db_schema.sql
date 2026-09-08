@@ -3,7 +3,7 @@
 -- Job Portal for Valenzuela City
 -- ============================================================================
 -- Complete database backup for recovery after accidental deletion
--- Updated: August 2026 (Added warning_message, certifications, fixed relations)
+-- Updated: September 2026 (Added warning_count for 3-strike rule, certifications)
 -- ============================================================================
 
 -- Drop existing database if it exists (optional - comment out if you want to preserve data)
@@ -27,6 +27,7 @@ CREATE TABLE `users` (
   `is_verified` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Email verification status',
   `account_status` VARCHAR(50) NOT NULL DEFAULT 'active' COMMENT 'active, warned, banned',
   `warning_message` TEXT NULL COMMENT 'Message displayed to user when warned by admin',
+  `warning_count` INT NOT NULL DEFAULT 0 COMMENT 'Tracks number of warnings for the 3-strike rule',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Registration date',
   
   INDEX `idx_email` (`email`),
