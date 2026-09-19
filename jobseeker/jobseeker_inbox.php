@@ -246,8 +246,8 @@ if ($active_chat_user_id > 0) {
                 });
         }
 
-        // Run the refresh function every 5 seconds (5000 milliseconds)
-        setInterval(refreshInbox, 5000);
+        // Run the refresh function every 10 seconds (10000 milliseconds)
+        setInterval(refreshInbox, 10000);
     </script>
 </body>
 </html>

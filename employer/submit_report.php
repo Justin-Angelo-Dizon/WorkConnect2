@@ -80,19 +80,32 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <title>Submit a Report - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/style.css">
     <link rel="stylesheet" href="../assets/css/employer_style.css">
+    <style>
+        .btn-theme-solid {
+            background-color: #4f46e5; /* Matches the employer sidebar active state */
+            color: white;
+            transition: background 0.2s;
+        }
+        .btn-theme-solid:hover {
+            background-color: #4338ca;
+        }
+    </style>
 </head>
 <body class="employer-body-bg">
 
 <?php include 'employer_navbar.php'; ?>
 
-    <div class="profile-container" style="max-width: 600px; margin: 40px auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-top: 4px solid #ef4444;">
+    <div class="profile-container" style="max-width: 600px; margin: 40px auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-top: 4px solid #4f46e5;">
         
         <div class="back-link-container" style="margin-bottom: 20px;">
-            <a href="my_reports.php" style="color: #64748b; text-decoration: none; font-size: 0.9rem; font-weight: bold;">← Back to My Reports</a>
+            <a href="my_reports.php" style="color: #64748b; text-decoration: none; font-size: 0.9rem; font-weight: bold; transition: color 0.2s;" onmouseover="this.style.color='#0f172a'" onmouseout="this.style.color='#64748b'">← Back to My Reports</a>
         </div>
 
         <div class="auth-header" style="text-align: left; margin-bottom: 25px;">
-            <h2 style="color: #ef4444; margin-top: 0;">⚠️ Submit a Report</h2>
+            <h2 style="color: #0f172a; margin-top: 0; display: flex; align-items: center; gap: 10px;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Submit a Report
+            </h2>
             <p style="color: #64748b; font-size: 0.95rem; line-height: 1.5;">Help us keep WorkConnect safe. Report inappropriate applicants, spam, or platform bugs directly to the system administrator.</p>
         </div>
 
@@ -114,7 +127,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 
                 <div class="form-group" style="margin-bottom: 20px;">
                     <label for="report_type" style="display: block; font-weight: bold; margin-bottom: 8px; color: #1e293b;">What are you reporting? *</label>
-                    <select name="report_type" id="report_type" required style="width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 1rem; background-color: #f8fafc;" onchange="toggleEntityField()">
+                    <select name="report_type" id="report_type" required style="width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 1rem; background-color: #f8fafc; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'" onblur="this.style.borderColor='#cbd5e1'" onchange="toggleEntityField()">
                         <option value="user" <?= (isset($_POST['report_type']) && $_POST['report_type'] == 'user') ? 'selected' : '' ?>>A Suspicious Jobseeker / Applicant</option>
                         <option value="bug" <?= (isset($_POST['report_type']) && $_POST['report_type'] == 'bug') ? 'selected' : '' ?>>A Technical Bug / Platform Issue</option>
                     </select>
@@ -124,7 +137,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <label for="entity_id" style="display: block; font-weight: bold; margin-bottom: 8px; color: #1e293b;">Select the Applicant *</label>
                     
                     <?php if (count($applicants) > 0): ?>
-                        <select name="entity_id" id="entity_id" style="width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 1rem; background-color: #f8fafc;">
+                        <select name="entity_id" id="entity_id" style="width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 1rem; background-color: #f8fafc; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'" onblur="this.style.borderColor='#cbd5e1'">
                             <option value="">-- Choose an applicant from your jobs --</option>
                             <?php foreach ($applicants as $app): ?>
                                 <option value="<?= $app['id'] ?>"><?= htmlspecialchars($app['first_name'] . ' ' . $app['last_name']) ?></option>
@@ -139,16 +152,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                 <div class="form-group" style="margin-bottom: 20px;">
                     <label for="reason" style="display: block; font-weight: bold; margin-bottom: 8px; color: #1e293b;">Report Details *</label>
-                    <textarea id="reason" name="reason" class="form-control" required placeholder="Please describe the issue in detail... (e.g., 'This applicant submitted a fake diploma' or 'The inbox page is crashing.')" style="width: 100%; min-height: 150px; padding: 12px; border-radius: 6px; border: 1px solid #cbd5e1; resize: vertical; box-sizing: border-box;"><?= htmlspecialchars($_POST['reason'] ?? '') ?></textarea>
+                    <textarea id="reason" name="reason" class="form-control" required placeholder="Please describe the issue in detail... (e.g., 'This applicant submitted a fake diploma' or 'The inbox page is crashing.')" style="width: 100%; min-height: 150px; padding: 12px; border-radius: 6px; border: 1px solid #cbd5e1; outline: none; resize: vertical; box-sizing: border-box; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'" onblur="this.style.borderColor='#cbd5e1'"><?= htmlspecialchars($_POST['reason'] ?? '') ?></textarea>
                 </div>
 
                 <div class="form-group" style="margin-bottom: 25px;">
                     <label for="evidence_link" style="display: block; font-weight: bold; margin-bottom: 8px; color: #1e293b;">Evidence Link (Optional)</label>
-                    <input type="text" id="evidence_link" name="evidence_link" class="form-control" placeholder="Link to a screenshot or external proof (e.g., Google Drive link)" value="<?= htmlspecialchars($_POST['evidence_link'] ?? '') ?>" style="width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #cbd5e1; box-sizing: border-box;">
+                    <input type="text" id="evidence_link" name="evidence_link" class="form-control" placeholder="Link to a screenshot or external proof (e.g., Google Drive link)" value="<?= htmlspecialchars($_POST['evidence_link'] ?? '') ?>" style="width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #cbd5e1; outline: none; box-sizing: border-box; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'" onblur="this.style.borderColor='#cbd5e1'">
                     <small style="color: #64748b; font-size: 0.85rem; display: block; margin-top: 5px;">This helps our admins resolve the ticket faster.</small>
                 </div>
 
-                <button type="submit" class="btn-primary" style="width: 100%; padding: 14px; font-size: 1.05rem; font-weight: bold; border: none; border-radius: 6px; background-color: #ef4444; color: white; cursor: pointer; transition: background 0.2s;">Submit Official Report</button>
+                <button type="submit" class="btn-theme-solid" style="width: 100%; padding: 14px; font-size: 1.05rem; font-weight: bold; border: none; border-radius: 6px; cursor: pointer;">Submit Official Report</button>
             </form>
             
         <?php endif; ?>

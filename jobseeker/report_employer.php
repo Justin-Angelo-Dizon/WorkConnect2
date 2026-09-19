@@ -64,6 +64,79 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Report an Issue - WorkConnect</title>
     <link rel="stylesheet" href="../assets/css/jobseeker_style.css">
+    <style>
+        /* CSS Override to match the Teal/Dark Blue Theme */
+        .report-container {
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            border-top: 4px solid #0d9488; /* Changed from red to theme teal */
+            max-width: 700px;
+            margin: 20px auto;
+            padding: 30px;
+        }
+
+        .report-header h2 {
+            color: #0f172a; /* Changed from red to theme dark blue */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+
+        .report-header svg {
+            color: #0d9488; /* Match SVG icon to theme teal */
+        }
+
+        .report-header p {
+            color: #64748b;
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .btn-theme-solid {
+            background-color: #0d9488; /* Theme Teal */
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+            font-size: 1rem;
+            transition: background 0.2s;
+        }
+
+        .btn-theme-solid:hover {
+            background-color: #0f766e; /* Darker Teal on hover */
+        }
+
+        /* Go Back Link */
+        .back-link-container {
+            max-width: 700px;
+            margin: 0 auto 15px auto;
+        }
+        .back-link {
+            color: #64748b;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+        .back-link:hover {
+            color: #0f172a;
+        }
+
+        .help-text {
+            display: block;
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+    </style>
 </head>
 <body class="jobseeker-body-bg">
 
@@ -76,7 +149,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         <div class="report-container">
             <div class="report-header">
-                <h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 2.5 17.5A1.5 1.5 0 0 0 3.8 20h16.4a1.5 1.5 0 0 0 1.3-2.5L13.7 3.9a1.5 1.5 0 0 0-2.6 0Z"/></svg> Report an Issue</h2>
+                <h2>
+                    <!-- Updated SVG to a shield to match the security theme -->
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                    Report an Issue
+                </h2>
                 <p>WorkConnect maintains strict guidelines for employers. If you experience harassment, fake job postings, or suspicious behavior, report it here.</p>
             </div>
 
@@ -117,7 +196,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         <span class="help-text" style="margin-top: 6px;">This helps our admins resolve the ticket faster.</span>
                     </div>
 
-                    <button type="submit" class="btn-danger-solid">Submit Official Report</button>
+                    <button type="submit" class="btn-theme-solid">Submit Official Report</button>
                 </form>
 
             <?php endif; ?>

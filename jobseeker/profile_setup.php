@@ -37,6 +37,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $cv_path = $profile['cv_path'] ?? null; 
     $profile_pic_path = $profile['profile_picture'] ?? null;
 
+    // --- NEW: HANDLE RESUME REMOVAL ---
+    if (isset($_POST['remove_resume_flag']) && $_POST['remove_resume_flag'] === '1') {
+        // Delete the physical file from the server to save space
+        if (!empty($cv_path) && file_exists($cv_path)) {
+            unlink($cv_path); 
+        }
+        $cv_path = null; // Clear it from the database
+    }
+
     if (isset($_FILES['profile_picture']) && $_FILES['profile_picture']['error'] === UPLOAD_ERR_OK) {
         $pic_upload_dir = '../uploads/profile_pictures/';
         if (!file_exists($pic_upload_dir)) {
@@ -160,6 +169,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <link rel="stylesheet" href="../assets/css/jobseeker_style.css">
     <style>
         .btn-choose-file { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+        .remove-resume-btn { background: none; border: none; color: #ef4444; font-size: 0.85rem; font-weight: bold; cursor: pointer; padding: 5px 10px; border-radius: 4px; transition: background 0.2s; }
+        .remove-resume-btn:hover { background: #fee2e2; }
+        .no-resume-text { color: #64748b; font-size: 0.9rem; font-style: italic; margin-top: 15px; }
     </style>
 </head>
 <body class="jobseeker-body-bg">
@@ -192,6 +204,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
             <form action="profile_setup.php" method="POST" enctype="multipart/form-data">
                 
+                <!-- Hidden input to tell PHP if we need to delete the resume -->
+                <input type="hidden" name="remove_resume_flag" id="remove_resume_flag" value="0">
+
                 <div class="avatar-wrapper">
                     <?php 
                         $default_avatar = "https://ui-avatars.com/api/?name=" . urlencode($_SESSION['jobseeker_name'] ?? 'User') . "&background=random";
@@ -219,12 +234,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <span class="help-text">We will send you an email alert when employers post jobs in this industry.</span>
                     <select name="preferred_industry" class="form-control" required>
                         <option value="">Select your primary industry...</option>
-                        <option value="IT & Software" <?= (isset($profile['preferred_industry']) && $profile['preferred_industry'] == 'IT & Software') ? 'selected' : '' ?>>IT & Software</option>
+                        <!-- UPDATED TO MATCH EXACTLY WITH EMPLOYER CATEGORIES -->
+                        <option value="Manufacturing" <?= (isset($profile['preferred_industry']) && $profile['preferred_industry'] == 'Manufacturing') ? 'selected' : '' ?>>Manufacturing (Plastics & Metals)</option>
+                        <option value="Food Processing" <?= (isset($profile['preferred_industry']) && $profile['preferred_industry'] == 'Food Processing') ? 'selected' : '' ?>>Food Processing</option>
+                        <option value="Logistics" <?= (isset($profile['preferred_industry']) && $profile['preferred_industry'] == 'Logistics') ? 'selected' : '' ?>>Logistics & Warehousing</option>
+                        <option value="IT/BPO" <?= (isset($profile['preferred_industry']) && $profile['preferred_industry'] == 'IT/BPO') ? 'selected' : '' ?>>IT/BPO</option>
+                        <option value="Retail" <?= (isset($profile['preferred_industry']) && $profile['preferred_industry'] == 'Retail') ? 'selected' : '' ?>>Retail</option>
                         <option value="Healthcare" <?= (isset($profile['preferred_industry']) && $profile['preferred_industry'] == 'Healthcare') ? 'selected' : '' ?>>Healthcare</option>
                         <option value="Construction & Engineering" <?= (isset($profile['preferred_industry']) && $profile['preferred_industry'] == 'Construction & Engineering') ? 'selected' : '' ?>>Construction & Engineering</option>
                         <option value="Education" <?= (isset($profile['preferred_industry']) && $profile['preferred_industry'] == 'Education') ? 'selected' : '' ?>>Education</option>
-                        <option value="Retail & Sales" <?= (isset($profile['preferred_industry']) && $profile['preferred_industry'] == 'Retail & Sales') ? 'selected' : '' ?>>Retail & Sales</option>
-                        <option value="Manufacturing" <?= (isset($profile['preferred_industry']) && $profile['preferred_industry'] == 'Manufacturing') ? 'selected' : '' ?>>Manufacturing</option>
                         <option value="Other" <?= (isset($profile['preferred_industry']) && $profile['preferred_industry'] == 'Other') ? 'selected' : '' ?>>Other</option>
                     </select>
                 </div>
@@ -273,23 +291,32 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <div class="file-upload-title">Upload your Resume</div>
                     <div class="file-upload-hint">PDF, DOC, or DOCX</div>
                     
-                    <!-- BUG FIX: Changed 'span' to a clickable 'label' linked to the hidden input via ID -->
                     <label for="resume" class="btn-choose-file">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                         <span id="resume-filename">Choose File</span>
                     </label>
                     
-                    <!-- Added id="resume" and onchange event to update the label text -->
-                    <input type="file" id="resume" name="resume" accept=".pdf,.doc,.docx" style="display: none;" onchange="document.getElementById('resume-filename').textContent = this.files[0] ? this.files[0].name : 'Choose File';">
+                    <input type="file" id="resume" name="resume" accept=".pdf,.doc,.docx" style="display: none;" onchange="handleNewUpload(this)">
                     
+                    <!-- NEW: Resume Display & Removal System -->
                     <?php if (!empty($profile['cv_path'])): ?>
-                        <div class="current-file-link" style="margin-top: 15px;">
-                            <strong>Current File:</strong> <a href="<?php echo htmlspecialchars($profile['cv_path']); ?>" target="_blank">
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                                View Uploaded Resume
-                            </a>
+                        <div id="current-file-box" class="current-file-link" style="margin-top: 15px; display: flex; align-items: center; justify-content: center; gap: 15px;">
+                            <div>
+                                <strong>Current File:</strong> 
+                                <a href="<?php echo htmlspecialchars($profile['cv_path']); ?>" target="_blank" style="margin-left: 5px;">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    View Resume
+                                </a>
+                            </div>
+                            <button type="button" class="remove-resume-btn" onclick="removeResume()">✕ Remove</button>
                         </div>
                     <?php endif; ?>
+                    
+                    <!-- This will show if the user has no resume OR if they click "Remove" -->
+                    <div id="no-resume-text" class="no-resume-text" style="display: <?php echo empty($profile['cv_path']) ? 'block' : 'none'; ?>">
+                        No resume attached.
+                    </div>
+
                 </div>
 
                 <button type="submit" class="btn-jobseeker" style="margin-top: 20px;">Save & Update Profile</button>
@@ -298,6 +325,41 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     </div>
 
     <script>
+        // --- NEW: Handle removing the resume ---
+        function removeResume() {
+            // Hide the current file link and remove button
+            var fileBox = document.getElementById('current-file-box');
+            if(fileBox) fileBox.style.display = 'none';
+            
+            // Show the "No resume attached" text
+            document.getElementById('no-resume-text').style.display = 'block';
+            
+            // Set the hidden flag so PHP knows to delete it from the DB
+            document.getElementById('remove_resume_flag').value = '1';
+            
+            // Also clear the file input just in case they selected a file then decided to remove
+            document.getElementById('resume').value = "";
+            document.getElementById('resume-filename').textContent = "Choose File";
+        }
+
+        // --- NEW: Handle when they select a new file ---
+        function handleNewUpload(input) {
+            // Update the filename text
+            document.getElementById('resume-filename').textContent = input.files[0] ? input.files[0].name : 'Choose File';
+            
+            // If they upload a new file, they aren't "removing" their resume anymore, they are replacing it
+            if(input.files[0]) {
+                document.getElementById('remove_resume_flag').value = '0';
+                
+                // Hide the "No resume attached" text
+                document.getElementById('no-resume-text').style.display = 'none';
+                
+                // Hide the old file link because it's being replaced
+                var fileBox = document.getElementById('current-file-box');
+                if(fileBox) fileBox.style.display = 'none';
+            }
+        }
+
         function previewImage(event) {
             var reader = new FileReader();
             reader.onload = function() {

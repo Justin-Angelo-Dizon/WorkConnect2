@@ -50,8 +50,9 @@ $saved_query->close();
 // --- SEARCH AND FILTER LOGIC ---
 $search_query = $_GET['search'] ?? '';
 $filter_type = $_GET['type'] ?? '';
+$filter_location = $_GET['location'] ?? '';
+$filter_min_salary = $_GET['min_salary'] ?? ''; // Salary filter variable
 
-// NEW: Added "AND j.is_archived = 0" to ensure hidden jobs don't show up!
 $sql = "SELECT j.*, 
                COALESCE(ep.company_name, 'Company Name Not Set') AS company_name,
                ep.logo_path 
@@ -70,13 +71,26 @@ if (!empty($search_query)) {
     $types .= "ss";
 }
 
+// Location fuzzy search logic
+if (!empty($filter_location)) {
+    $sql .= " AND j.location LIKE ?";
+    $location_term = "%" . $filter_location . "%";
+    $params[] = $location_term;
+    $types .= "s";
+}
+
 if (!empty($filter_type)) {
-    // Compare case-/whitespace-insensitively. The select options and create_job.php /
-    // edit_job.php both write "Full-Time", "Part-Time", "Contract", "Internship", but this
-    // guards against any legacy rows with stray casing/whitespace so the filter still matches.
     $sql .= " AND LOWER(TRIM(j.type)) = LOWER(?)";
     $params[] = trim($filter_type);
     $types .= "s";
+}
+
+// Minimum Salary filter logic (Satisfies TC_JS_017)
+if (!empty($filter_min_salary) && is_numeric($filter_min_salary)) {
+    // Strips out "Php" and commas so the database can accurately compare the numbers
+    $sql .= " AND CAST(TRIM(REPLACE(REPLACE(LOWER(j.salary), 'php', ''), ',', '')) AS UNSIGNED) >= ?";
+    $params[] = intval($filter_min_salary);
+    $types .= "i";
 }
 
 $sql .= " ORDER BY j.created_at DESC";
@@ -123,15 +137,30 @@ $stmt->close();
             </div>
         </div>
 
-        <form method="GET" action="job_catalog.php" class="search-filter-toolbar">
+        <form method="GET" action="job_catalog.php" class="search-filter-toolbar" style="display: flex; gap: 10px; flex-wrap: wrap;">
 
-            <div class="search-input-wrap">
+            <div class="search-input-wrap" style="flex: 1.5; min-width: 250px;">
                 <span class="icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
-                <input type="text" name="search" class="search-input" placeholder="Search by job title or skills..." value="<?= htmlspecialchars($search_query) ?>">
+                <input type="text" name="search" class="search-input" placeholder="Search by job title or skills..." value="<?= htmlspecialchars($search_query) ?>" style="width: 100%;">
             </div>
 
-            <select name="type" class="filter-select">
-                <option value="">All Job Types</option>
+            <div class="search-input-wrap" style="flex: 1; min-width: 150px;">
+                <span class="icon"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span>
+                <input type="text" name="location" class="search-input" placeholder="City or Barangay..." value="<?= htmlspecialchars($filter_location) ?>" style="width: 100%;">
+            </div>
+
+            <!-- NEW: Minimum Salary Dropdown -->
+            <select name="min_salary" class="filter-select" style="min-width: 130px;">
+                <option value="">Any Salary</option>
+                <option value="10000" <?= $filter_min_salary === '10000' ? 'selected' : '' ?>>₱10,000+</option>
+                <option value="15000" <?= $filter_min_salary === '15000' ? 'selected' : '' ?>>₱15,000+</option>
+                <option value="20000" <?= $filter_min_salary === '20000' ? 'selected' : '' ?>>₱20,000+</option>
+                <option value="30000" <?= $filter_min_salary === '30000' ? 'selected' : '' ?>>₱30,000+</option>
+                <option value="50000" <?= $filter_min_salary === '50000' ? 'selected' : '' ?>>₱50,000+</option>
+            </select>
+
+            <select name="type" class="filter-select" style="min-width: 130px;">
+                <option value="">All Types</option>
                 <option value="Full-Time" <?= $filter_type === 'Full-Time' ? 'selected' : '' ?>>Full-Time</option>
                 <option value="Part-Time" <?= $filter_type === 'Part-Time' ? 'selected' : '' ?>>Part-Time</option>
                 <option value="Contract" <?= $filter_type === 'Contract' ? 'selected' : '' ?>>Contract</option>
@@ -140,8 +169,8 @@ $stmt->close();
             
             <button type="submit" class="btn-jobseeker btn-search">Search</button>
 
-            <?php if (!empty($search_query) || !empty($filter_type)): ?>
-                <a href="job_catalog.php" class="btn-clear-search">Clear Filters</a>
+            <?php if (!empty($search_query) || !empty($filter_type) || !empty($filter_location) || !empty($filter_min_salary)): ?>
+                <a href="job_catalog.php" class="btn-clear-search" style="padding: 10px 15px; color: #64748b; text-decoration: none;">Clear Filters</a>
             <?php endif; ?>
         </form>
 
@@ -196,18 +225,18 @@ $stmt->close();
                 <?php endforeach; ?>
             <?php else: ?>
                 <div class="empty-state">
-    <span class="empty-state-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"/>
-            <path d="m21 21-4.35-4.35"/>
-        </svg>
-    </span>
-    <h3>No jobs found matching your search.</h3>
-    <p>Try adjusting your filters or searching for different skills. New opportunities in Valenzuela City are posted regularly, so check back soon.</p>
-    <?php if (!empty($search_query) || !empty($filter_type)): ?>
-        <a href="job_catalog.php" class="btn-secondary">Clear Filters</a>
-    <?php endif; ?>
-</div>
+                    <span class="empty-state-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"/>
+                            <path d="m21 21-4.35-4.35"/>
+                        </svg>
+                    </span>
+                    <h3>No jobs found matching your search.</h3>
+                    <p>Try adjusting your filters or searching for different skills. New opportunities in Valenzuela City are posted regularly, so check back soon.</p>
+                    <?php if (!empty($search_query) || !empty($filter_type) || !empty($filter_location) || !empty($filter_min_salary)): ?>
+                        <a href="job_catalog.php" class="btn-secondary">Clear Filters</a>
+                    <?php endif; ?>
+                </div>
             <?php endif; ?>
         </div>
     </div>

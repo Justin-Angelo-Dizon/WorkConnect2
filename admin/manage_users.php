@@ -8,68 +8,113 @@ if (!isset($_SESSION['user_id']) or $_SESSION['role'] !== 'admin') {
     exit();
 }
 
-// HANDLE ACTIONS (BAN, WARN, UNWARN)
+// HANDLE ACTIONS (BAN, WARN, UNWARN, ADD PARTNER)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-    $target_id = intval($_POST['target_id']);
     
-    // Prevent admin from targeting themselves
-    if ($target_id !== $_SESSION['user_id']) {
-        
-        // ACTION: WARN USER (WITH 3-STRIKE RULE)
-        if ($_POST['action'] === 'warn_user') {
-            $warning_text = trim($_POST['warning_text']);
-            
-            // Check their current warning count
-            $count_stmt = $conn->prepare("SELECT warning_count FROM users WHERE id = ?");
-            $count_stmt->bind_param("i", $target_id);
-            $count_stmt->execute();
-            $count_result = $count_stmt->get_result();
-            $user_data = $count_result->fetch_assoc();
-            $current_count = $user_data['warning_count'] ?? 0;
-            $count_stmt->close();
-            
-            $new_count = $current_count + 1;
-            
-            // If they hit 3 warnings, BAN them automatically
-            if ($new_count >= 3) {
-                $ban_reason = "Banned automatically after 3 warnings. Final violation: " . $warning_text;
-                $stmt = $conn->prepare("UPDATE users SET account_status = 'banned', warning_message = ?, warning_count = ? WHERE id = ?");
-                $stmt->bind_param("sii", $ban_reason, $new_count, $target_id);
-                if ($stmt->execute()) {
-                    $_SESSION['flash_message'] = "<div class='alert alert-error' style='padding: 15px; background: #fee2e2; color: #991b1b; border: 1px solid #f87171; border-radius: 5px; margin-bottom: 20px; font-weight: bold;'>User has reached 3 warnings and has been PERMANENTLY BANNED.</div>";
-                }
-                $stmt->close();
-            } else {
-                // Otherwise, just issue the warning
-                $stmt = $conn->prepare("UPDATE users SET account_status = 'warned', warning_message = ?, warning_count = ? WHERE id = ?");
-                $stmt->bind_param("sii", $warning_text, $new_count, $target_id);
-                if ($stmt->execute()) {
-                    $_SESSION['flash_message'] = "<div class='alert alert-warning' style='padding: 15px; background: #fef08a; color: #854d0e; border: 1px solid #fde047; border-radius: 5px; margin-bottom: 20px; font-weight: bold;'>User has been issued Warning #{$new_count}.</div>";
-                }
-                $stmt->close();
-            }
-        }
-        
-        // ACTION: UNWARN USER (Restore to Active and reset counter)
-        elseif ($_POST['action'] === 'unwarn_user') {
-            $stmt = $conn->prepare("UPDATE users SET account_status = 'active', warning_message = NULL, warning_count = 0 WHERE id = ?");
-            $stmt->bind_param("i", $target_id);
-            if ($stmt->execute()) {
-                $_SESSION['flash_message'] = "<div class='alert alert-success' style='padding: 15px; background: #dcfce7; color: #166534; border-radius: 5px; margin-bottom: 20px;'>Warning lifted. The account is now fully active.</div>";
-            }
-            $stmt->close();
-        }
+    // ACTION: ADD PARTNER COMPANY (Guidance Office)
+    if ($_POST['action'] === 'add_partner') {
+        $company_name = trim($_POST['company_name']);
+        $email = trim($_POST['email']);
+        $password = $_POST['password'];
 
-        // ACTION: MANUAL BAN USER
-        elseif ($_POST['action'] === 'ban_user') {
-            $stmt = $conn->prepare("UPDATE users SET account_status = 'banned' WHERE id = ?");
-            $stmt->bind_param("i", $target_id);
-            if ($stmt->execute()) {
-                $_SESSION['flash_message'] = "<div class='alert alert-error' style='padding: 15px; background: #fee2e2; color: #991b1b; border-radius: 5px; margin-bottom: 20px;'>User account has been manually banned.</div>";
+        // Check if email exists
+        $check = $conn->prepare("SELECT id FROM users WHERE email = ?");
+        $check->bind_param("s", $email);
+        $check->execute();
+        if ($check->get_result()->num_rows > 0) {
+            $_SESSION['flash_message'] = "<div class='alert alert-error' style='padding: 15px; background: #fee2e2; color: #991b1b; border-radius: 5px; margin-bottom: 20px;'>That email is already registered in the system.</div>";
+        } else {
+            $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+            $role = 'employer';
+            $is_verified = 1; // Auto-verify trusted school partners
+            $status = 'active';
+
+            $conn->begin_transaction();
+            try {
+                $stmt1 = $conn->prepare("INSERT INTO users (email, password, role, is_verified, account_status) VALUES (?, ?, ?, ?, ?)");
+                $stmt1->bind_param("sssis", $email, $hashed_password, $role, $is_verified, $status);
+                $stmt1->execute();
+                $new_user_id = $conn->insert_id;
+
+                // Use placeholder text for mandatory documents since they are a trusted partner
+                $exempt_doc = 'Verified_School_Partner';
+                $stmt2 = $conn->prepare("INSERT INTO employer_profiles (user_id, company_name, dti_sec_doc, mayors_permit_doc, bir_doc) VALUES (?, ?, ?, ?, ?)");
+                $stmt2->bind_param("issss", $new_user_id, $company_name, $exempt_doc, $exempt_doc, $exempt_doc);
+                $stmt2->execute();
+
+                $conn->commit();
+                $_SESSION['flash_message'] = "<div class='alert alert-success' style='padding: 15px; background: #dcfce7; color: #166534; border-radius: 5px; margin-bottom: 20px;'>Partner Company '{$company_name}' was successfully added and verified!</div>";
+            } catch (Exception $e) {
+                $conn->rollback();
+                $_SESSION['flash_message'] = "<div class='alert alert-error' style='padding: 15px; background: #fee2e2; color: #991b1b; border-radius: 5px; margin-bottom: 20px;'>Database error while adding partner company.</div>";
             }
-            $stmt->close();
+        }
+        $check->close();
+    }
+    // ACTIONS FOR EXISTING USERS (Warn, Ban, Unwarn)
+    elseif (isset($_POST['target_id'])) {
+        $target_id = intval($_POST['target_id']);
+        
+        // Prevent admin from targeting themselves
+        if ($target_id !== $_SESSION['user_id']) {
+            
+            // ACTION: WARN USER (WITH 3-STRIKE RULE)
+            if ($_POST['action'] === 'warn_user') {
+                $warning_text = trim($_POST['warning_text']);
+                
+                // Check their current warning count
+                $count_stmt = $conn->prepare("SELECT warning_count FROM users WHERE id = ?");
+                $count_stmt->bind_param("i", $target_id);
+                $count_stmt->execute();
+                $count_result = $count_stmt->get_result();
+                $user_data = $count_result->fetch_assoc();
+                $current_count = $user_data['warning_count'] ?? 0;
+                $count_stmt->close();
+                
+                $new_count = $current_count + 1;
+                
+                // If they hit 3 warnings, BAN them automatically
+                if ($new_count >= 3) {
+                    $ban_reason = "Banned automatically after 3 warnings. Final violation: " . $warning_text;
+                    $stmt = $conn->prepare("UPDATE users SET account_status = 'banned', warning_message = ?, warning_count = ? WHERE id = ?");
+                    $stmt->bind_param("sii", $ban_reason, $new_count, $target_id);
+                    if ($stmt->execute()) {
+                        $_SESSION['flash_message'] = "<div class='alert alert-error' style='padding: 15px; background: #fee2e2; color: #991b1b; border: 1px solid #f87171; border-radius: 5px; margin-bottom: 20px; font-weight: bold;'>User has reached 3 warnings and has been PERMANENTLY BANNED.</div>";
+                    }
+                    $stmt->close();
+                } else {
+                    // Otherwise, just issue the warning
+                    $stmt = $conn->prepare("UPDATE users SET account_status = 'warned', warning_message = ?, warning_count = ? WHERE id = ?");
+                    $stmt->bind_param("sii", $warning_text, $new_count, $target_id);
+                    if ($stmt->execute()) {
+                        $_SESSION['flash_message'] = "<div class='alert alert-warning' style='padding: 15px; background: #fef08a; color: #854d0e; border: 1px solid #fde047; border-radius: 5px; margin-bottom: 20px; font-weight: bold;'>User has been issued Warning #{$new_count}.</div>";
+                    }
+                    $stmt->close();
+                }
+            }
+            
+            // ACTION: UNWARN USER (Restore to Active and reset counter)
+            elseif ($_POST['action'] === 'unwarn_user') {
+                $stmt = $conn->prepare("UPDATE users SET account_status = 'active', warning_message = NULL, warning_count = 0 WHERE id = ?");
+                $stmt->bind_param("i", $target_id);
+                if ($stmt->execute()) {
+                    $_SESSION['flash_message'] = "<div class='alert alert-success' style='padding: 15px; background: #dcfce7; color: #166534; border-radius: 5px; margin-bottom: 20px;'>Warning lifted. The account is now fully active.</div>";
+                }
+                $stmt->close();
+            }
+
+            // ACTION: MANUAL BAN USER
+            elseif ($_POST['action'] === 'ban_user') {
+                $stmt = $conn->prepare("UPDATE users SET account_status = 'banned' WHERE id = ?");
+                $stmt->bind_param("i", $target_id);
+                if ($stmt->execute()) {
+                    $_SESSION['flash_message'] = "<div class='alert alert-error' style='padding: 15px; background: #fee2e2; color: #991b1b; border-radius: 5px; margin-bottom: 20px;'>User account has been manually banned.</div>";
+                }
+                $stmt->close();
+            }
         }
     }
+    
     header("Location: manage_users.php");
     exit();
 }
@@ -81,8 +126,9 @@ if (isset($_SESSION['flash_message'])) {
     unset($_SESSION['flash_message']);
 }
 
-// INDUSTRY FILTER LOGIC
+// SEARCH AND FILTER LOGIC
 $filter_industry = isset($_GET['industry']) ? $_GET['industry'] : '';
+$search_query = isset($_GET['search']) ? trim($_GET['search']) : ''; // NEW: Text search variable
 
 // FETCH ALL USERS (Added warning_count to the SELECT query)
 $query = "
@@ -95,10 +141,22 @@ $query = "
     WHERE u.role != 'admin'
 ";
 
-// Apply filter
+// Apply industry filter
 if (!empty($filter_industry)) {
     $safe_industry = $conn->real_escape_string($filter_industry);
     $query .= " AND (jp.preferred_industry = '$safe_industry' OR u.id IN (SELECT employer_id FROM jobs WHERE category = '$safe_industry'))";
+}
+
+// NEW: Apply text search filter (Satisfies TC_AD_021)
+if (!empty($search_query)) {
+    $safe_search = $conn->real_escape_string($search_query);
+    $query .= " AND (
+        u.first_name LIKE '%$safe_search%' OR 
+        u.last_name LIKE '%$safe_search%' OR 
+        CONCAT(u.first_name, ' ', u.last_name) LIKE '%$safe_search%' OR 
+        u.email LIKE '%$safe_search%' OR 
+        ep.company_name LIKE '%$safe_search%'
+    )";
 }
 
 $query .= " ORDER BY u.created_at DESC";
@@ -140,6 +198,9 @@ $employers = array_filter($users, function($u) { return $u['role'] === 'employer
         .btn-success { background: #10b981; color: white; padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: bold; margin-right: 5px; }
         .btn-success:hover { background: #059669; }
         
+        .btn-primary { background: #3b82f6; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-primary:hover { background: #2563eb; }
+
         /* Status Badges */
         .status-badge { padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; }
         .status-active { background: #dcfce7; color: #166534; }
@@ -164,6 +225,14 @@ $employers = array_filter($users, function($u) { return $u['role'] === 'employer
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         
         .action-cell { display: flex; align-items: center; gap: 5px; }
+
+        /* Modal Styles */
+        .modal-overlay { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+        .modal-content { background: white; padding: 30px; border-radius: 8px; width: 90%; max-width: 450px; box-shadow: 0 10px 15px rgba(0,0,0,0.1); position: relative; }
+        .close-modal { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: #64748b; line-height: 1; font-weight: bold; }
+        .close-modal:hover { color: #0f172a; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; color: #334155; font-size: 0.9rem; }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; box-sizing: border-box; margin-bottom: 15px; }
     </style>
 </head>
 <body>
@@ -178,10 +247,13 @@ $employers = array_filter($users, function($u) { return $u['role'] === 'employer
 
         <?= $message ?>
 
-        <!-- Industry Filter Form -->
+        <!-- Search and Industry Filter Form -->
         <div class="filter-container">
-            <form method="GET" action="manage_users.php" style="display: flex; align-items: center; gap: 10px;">
-                <label for="industry" style="font-weight: bold; color: #334155;">Filter by Industry:</label>
+            <form method="GET" action="manage_users.php" style="display: flex; align-items: center; gap: 10px; width: 100%; flex-wrap: wrap;">
+                
+                <input type="text" name="search" placeholder="Search name, email, or company..." value="<?= htmlspecialchars($search_query) ?>" style="flex: 1; min-width: 200px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; outline: none;">
+
+                <label for="industry" style="font-weight: bold; color: #334155; white-space: nowrap;">Filter by Industry:</label>
                 <select name="industry" id="industry">
                     <option value="">All Industries</option>
                     <option value="Manufacturing" <?= ($filter_industry == 'Manufacturing') ? 'selected' : '' ?>>Manufacturing (Plastics & Metals)</option>
@@ -191,7 +263,8 @@ $employers = array_filter($users, function($u) { return $u['role'] === 'employer
                     <option value="Retail" <?= ($filter_industry == 'Retail') ? 'selected' : '' ?>>Retail</option>
                     <option value="Healthcare" <?= ($filter_industry == 'Healthcare') ? 'selected' : '' ?>>Healthcare</option>
                 </select>
-                <button type="submit">Apply Filter</button>
+                
+                <button type="submit">Search & Filter</button>
                 <a href="manage_users.php" class="reset-btn">Reset</a>
             </form>
         </div>
@@ -280,7 +353,7 @@ $employers = array_filter($users, function($u) { return $u['role'] === 'employer
                             </tr>
                         <?php endforeach; ?>
                     <?php else: ?>
-                        <tr><td colspan="6" style="text-align: center; padding: 30px; color: #64748b;">No jobseekers found.</td></tr>
+                        <tr><td colspan="6" style="text-align: center; padding: 30px; color: #64748b;">No jobseekers found matching your criteria.</td></tr>
                     <?php endif; ?>
                 </tbody>
             </table>
@@ -288,6 +361,12 @@ $employers = array_filter($users, function($u) { return $u['role'] === 'employer
 
         <!-- EMPLOYERS TAB -->
         <div id="employers-tab" class="tab-content">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <p style="color: #64748b; margin: 0;">Manage registered employers and school partner companies.</p>
+                <button onclick="document.getElementById('addPartnerModal').style.display='flex'" class="btn-primary">+ Add Partner Company</button>
+            </div>
+
             <table class="data-table">
                 <thead>
                     <tr>
@@ -362,12 +441,42 @@ $employers = array_filter($users, function($u) { return $u['role'] === 'employer
                             </tr>
                         <?php endforeach; ?>
                     <?php else: ?>
-                        <tr><td colspan="5" style="text-align: center; padding: 30px; color: #64748b;">No employers found.</td></tr>
+                        <tr><td colspan="5" style="text-align: center; padding: 30px; color: #64748b;">No employers found matching your criteria.</td></tr>
                     <?php endif; ?>
                 </tbody>
             </table>
         </div>
 
+    </div>
+</div>
+
+<!-- ADD PARTNER COMPANY MODAL -->
+<div id="addPartnerModal" class="modal-overlay">
+    <div class="modal-content">
+        <span class="close-modal" onclick="document.getElementById('addPartnerModal').style.display='none'">&times;</span>
+        <h2 style="margin-top: 0; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;">Add Partner Company</h2>
+        <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 20px;">Trusted partner companies are automatically verified and do not require initial business document uploads.</p>
+        
+        <form action="manage_users.php" method="POST">
+            <input type="hidden" name="action" value="add_partner">
+            
+            <div class="form-group">
+                <label for="company_name">Company Name *</label>
+                <input type="text" id="company_name" name="company_name" required placeholder="e.g. Guidance Partner Corp">
+            </div>
+            
+            <div class="form-group">
+                <label for="email">Contact Email *</label>
+                <input type="email" id="email" name="email" required placeholder="partner@company.com">
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Temporary Password *</label>
+                <input type="password" id="password" name="password" required placeholder="Create a password for the partner">
+            </div>
+            
+            <button type="submit" class="btn-primary" style="width: 100%; margin-top: 10px;">Create Partner Account</button>
+        </form>
     </div>
 </div>
 
@@ -402,6 +511,14 @@ function issueWarning(userId, strikeNumber) {
     if (reason != null && reason.trim() !== "") {
         document.getElementById('warning_text_' + userId).value = reason;
         document.getElementById('warn_form_' + userId).submit();
+    }
+}
+
+// Close modal if user clicks outside the box
+window.onclick = function(event) {
+    let modal = document.getElementById('addPartnerModal');
+    if (event.target == modal) {
+        modal.style.display = "none";
     }
 }
 </script>

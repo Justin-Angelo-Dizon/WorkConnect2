@@ -179,7 +179,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <label for="dti_sec" style="display: block; font-weight: bold; margin-bottom: 5px; color: #334155;">1. DTI or SEC Registration Certificate</label>
                     <input type="file" id="dti_sec" name="dti_sec" accept=".pdf, .jpg, .jpeg, .png" style="width: 100%; margin-bottom: 10px;">
                     <?php if (!empty($profile['dti_sec_doc'])): ?>
-                        <div style="font-size: 0.85rem; color: #166534; font-weight: bold;">Current File: <a href="<?= htmlspecialchars($profile['dti_sec_doc']) ?>" target="_blank" style="color: #2563eb;">View File</a> ✅</div>
+                        <div style="font-size: 0.85rem; color: #166534; font-weight: bold;">Current File: <a href="<?= htmlspecialchars($profile['dti_sec_doc']) ?>" target="_blank" style="color: #4f46e5;">View File</a> ✅</div>
                     <?php endif; ?>
                 </div>
 
@@ -188,7 +188,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <label for="mayors_permit" style="display: block; font-weight: bold; margin-bottom: 5px; color: #334155;">2. Mayor's / Business Permit</label>
                     <input type="file" id="mayors_permit" name="mayors_permit" accept=".pdf, .jpg, .jpeg, .png" style="width: 100%; margin-bottom: 10px;">
                     <?php if (!empty($profile['mayors_permit_doc'])): ?>
-                        <div style="font-size: 0.85rem; color: #166534; font-weight: bold;">Current File: <a href="<?= htmlspecialchars($profile['mayors_permit_doc']) ?>" target="_blank" style="color: #2563eb;">View File</a> ✅</div>
+                        <div style="font-size: 0.85rem; color: #166534; font-weight: bold;">Current File: <a href="<?= htmlspecialchars($profile['mayors_permit_doc']) ?>" target="_blank" style="color: #4f46e5;">View File</a> ✅</div>
                     <?php endif; ?>
                 </div>
 
@@ -197,11 +197,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <label for="bir_doc" style="display: block; font-weight: bold; margin-bottom: 5px; color: #334155;">3. BIR Certificate of Registration (Form 2303)</label>
                     <input type="file" id="bir_doc" name="bir_doc" accept=".pdf, .jpg, .jpeg, .png" style="width: 100%; margin-bottom: 10px;">
                     <?php if (!empty($profile['bir_doc'])): ?>
-                        <div style="font-size: 0.85rem; color: #166534; font-weight: bold;">Current File: <a href="<?= htmlspecialchars($profile['bir_doc']) ?>" target="_blank" style="color: #2563eb;">View File</a> ✅</div>
+                        <div style="font-size: 0.85rem; color: #166534; font-weight: bold;">Current File: <a href="<?= htmlspecialchars($profile['bir_doc']) ?>" target="_blank" style="color: #4f46e5;">View File</a> ✅</div>
                     <?php endif; ?>
                 </div>
 
-                <button type="submit" style="background-color: #1e3a8a; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; font-size: 1.1rem; transition: background 0.2s;">Save Profile & Documents</button>
+                <!-- CHANGED TO USE THE .btn-primary CLASS -->
+                <button type="submit" class="btn-primary" style="width: 100%;">Save Profile & Documents</button>
             </form>
         </div>
     </div>

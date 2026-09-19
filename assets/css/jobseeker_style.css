@@ -550,21 +550,21 @@ select.form-control {
 }
 
 /* =========================================================
-   BUTTONS
+   BUTTONS (UPDATED FOR MODERN BLACK-TO-TEAL LOOK)
    ========================================================= */
 .btn-jobseeker {
     width: 100%;
-    padding: 13px 22px;
-    background: linear-gradient(135deg, #00D4B8 0%, #00BFA6 55%, #00A891 100%);
-    color: var(--white);
-    border: 1.5px solid transparent;
-    border-radius: 12px;
-    font-size: 0.94rem;
+    padding: 14px 20px;
+    background-color: #0f172a !important; /* Sleek dark slate/black */
+    color: #ffffff !important;
+    border: none;
+    border-radius: 8px !important; /* Clean rounded corners */
+    font-size: 1rem;
     font-weight: 700;
     letter-spacing: 0.01em;
     cursor: pointer;
-    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
-    margin-top: 6px;
+    transition: background-color 0.3s ease, transform 0.1s ease !important;
+    margin-top: 10px;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
@@ -574,18 +574,12 @@ select.form-control {
 }
 
 .btn-jobseeker:hover {
-    background: linear-gradient(135deg, #00BFA6 0%, #00A38D 55%, #009180 100%);
-    box-shadow: var(--shadow-glow-teal);
-    transform: translateY(-2px);
+    background-color: #0d9488 !important; /* Lights up with Brand Teal */
+    box-shadow: none !important;
 }
 
 .btn-jobseeker:active {
-    transform: translateY(1px);
-}
-
-.btn-jobseeker:focus-visible {
-    outline: 2px solid var(--jobseeker-navy);
-    outline-offset: 2px;
+    transform: scale(0.98) !important; /* Slight click 'press' effect */
 }
 
 .btn-secondary {
@@ -594,7 +588,7 @@ select.form-control {
     color: var(--jobseeker-primary);
     border: 1.5px solid var(--jobseeker-primary);
     padding: 9px 18px;
-    border-radius: var(--radius-sm);
+    border-radius: 8px !important;
     text-decoration: none;
     font-weight: 700;
     font-size: 0.88rem;
@@ -617,7 +611,7 @@ select.form-control {
     color: var(--text-muted);
     border: 1px solid transparent;
     padding: 9px 16px;
-    border-radius: var(--radius-sm);
+    border-radius: 8px !important;
     text-decoration: none;
     font-weight: 600;
     font-size: 0.88rem;
@@ -640,7 +634,7 @@ select.form-control {
     color: var(--error-text);
     border: 1.5px solid var(--error-border);
     padding: 9px 18px;
-    border-radius: var(--radius-sm);
+    border-radius: 8px !important;
     font-weight: 700;
     font-size: 0.88rem;
     cursor: pointer;
@@ -663,7 +657,7 @@ select.form-control {
     border: 1.5px solid var(--error-text);
     width: 100%;
     padding: 14px;
-    border-radius: var(--radius-sm);
+    border-radius: 8px !important;
     font-size: 0.98rem;
     font-weight: 700;
     cursor: pointer;
@@ -697,7 +691,7 @@ select.form-control {
     background-color: transparent;
     color: var(--jobseeker-primary);
     border: 1.5px solid var(--jobseeker-primary);
-    border-radius: var(--radius-sm);
+    border-radius: 8px !important;
     font-size: 0.95rem;
     font-weight: 700;
     text-decoration: none;
@@ -1361,7 +1355,6 @@ body.jobseeker-body-bg {
 
 /* =========================================================
    AI CAREER COMPASS — REDESIGN
-
    ========================================================= */
 
 :root {
@@ -1670,16 +1663,16 @@ body.jobseeker-body-bg {
   font-size: 0.88rem;
 }
 
-/* View Local Jobs Button */
+/* View Local Jobs Button (UPDATED FOR MODERN BLACK-TO-TEAL LOOK) */
 .btn-view-job {
-  background-color: var(--cc-teal);
-  color: var(--cc-white);
+  background-color: #0f172a !important; /* Sleek dark slate/black */
+  color: var(--cc-white) !important;
   text-decoration: none;
-  padding: 8px 14px;
-  border-radius: 8px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  padding: 10px 14px;
+  border-radius: 8px !important;
+  font-size: 0.88rem;
+  font-weight: 700;
+  transition: background-color 0.3s ease, transform 0.1s ease !important;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
@@ -1688,10 +1681,12 @@ body.jobseeker-body-bg {
 }
 
 .btn-view-job:hover {
-  background-color: var(--cc-teal);
-  opacity: 0.92;
+  background-color: #0d9488 !important; /* Brand Teal */
   transform: translateY(-1px);
-  box-shadow: 0 2px 6px rgba(0, 191, 166, 0.3);
+}
+
+.btn-view-job:active {
+  transform: scale(0.98) !important;
 }
 
 /* Skills Section & Tags */
@@ -2575,7 +2570,7 @@ body.jobseeker-body-bg {
 }
 
 /* =========================================================
-   INBOX / MESSAGING
+   INBOX / MESSAGING (UPDATED BUTTON)
    ========================================================= */
 .inbox-container {
     display: flex;
@@ -2765,21 +2760,21 @@ body.jobseeker-body-bg {
 
 .btn-send-chat {
     flex: 0 0 auto;
-    background: var(--jobseeker-primary);
+    background: #0f172a !important; /* Sleek dark slate/black */
     color: var(--white);
     border: none;
     padding: 11px 24px;
-    border-radius: var(--radius-pill);
+    border-radius: 8px !important;
     cursor: pointer;
     font-weight: 700;
     font-size: 0.9rem;
     box-shadow: var(--shadow-xs);
-    transition: all 0.2s ease;
+    transition: all 0.3s ease;
     margin: 0;
 }
 
 .btn-send-chat:hover {
-    background: var(--jobseeker-hover);
+    background: #0d9488 !important; /* Brand Teal */
     box-shadow: var(--shadow-sm);
     transform: translateY(-1px);
 }
@@ -3124,21 +3119,56 @@ body.jobseeker-body-bg {
 }
 
 @media (max-width: 480px) {
+    /* Your existing 480px rules */
     .form-row {
         flex-direction: column;
         gap: 0;
     }
+
     .auth-card {
         padding: 28px 20px;
     }
+
     .auth-header h2 {
         font-size: 1.35rem;
     }
+
     .auth-brand .brand-text {
         font-size: 1.02rem;
     }
+
     .dashboard-wrapper {
         padding-left: 18px;
         padding-right: 18px;
+    }
+
+    /* NEW RULES: Stacked Mobile Cards for 320px screens */
+    .app-data-table tr {
+        margin: 10px 0; /* Tighter margin for small screens */
+    }
+
+    .app-data-table td {
+        padding: 16px !important; /* Reset the 42% padding */
+        display: flex !important;
+        flex-direction: column;
+        align-items: flex-start;
+        text-align: left !important; /* Override the last-child right alignment */
+    }
+
+    .app-data-table td:before {
+        position: static !important; /* Release it from absolute positioning */
+        width: 100% !important;
+        padding-right: 0 !important;
+        margin-bottom: 6px;
+        font-size: 0.75rem;
+    }
+
+    .action-flex {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 16px;
+        width: 100%;
+        margin-top: 4px;
     }
 }

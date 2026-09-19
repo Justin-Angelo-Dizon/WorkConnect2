@@ -71,7 +71,7 @@ $jobs = $result->fetch_all(MYSQLI_ASSOC);
 
     <div class="admin-main">
         <div class="admin-topbar">
-            <h1>Global Job Postings</h1>
+            <h1>System-generated job post</h1>
         </div>
 
         <?= $message ?>
